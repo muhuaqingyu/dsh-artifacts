@@ -8098,36 +8098,28 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
         <button class="btn btn-default btn-sm" style="color:var(--danger);border-color:var(--danger)" onclick="openNegoRecord('lost')">流标</button>
         <button class="btn btn-primary btn-sm" onclick="openNegoRecord('bargain')">新增议价记录</button>
       </div>
-      <!-- 议价记录表格 -->
+      <!-- 议价记录表格（7补.329：新增原截止时间 / 实际截止时间；进行中可延长、可提前结束） -->
+      <div style="background:#e6f4ff;border:1px solid #91caff;border-radius:4px;padding:8px 14px;margin-bottom:12px;font-size:12px;color:#0958d9;line-height:1.8">
+        议价进行中可「延长截止时间」（只能往后调整）；全部投标人提交后可「提前结束」，仍有未提交的须填写理由后提前结束。原截止时间为发起时设定的时间，实际截止时间为结束时的真实时间。
+      </div>
       <div class="card">
         <div class="card-body" style="padding:0;overflow-x:auto">
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width:60px;text-align:center">序号</th>
-                <th style="text-align:center">议价/流标</th>
-                <th>提交时间</th>
-                <th>状态</th>
-                <th style="width:80px">操作</th>
+                <th style="width:56px;text-align:center">序号</th>
+                <th style="width:76px;text-align:center">议价/流标</th>
+                <th style="width:150px">提交时间</th>
+                <th style="width:160px;text-align:center">原截止时间</th>
+                <th style="width:160px;text-align:center">实际截止时间</th>
+                <th style="text-align:center">状态</th>
+                <th style="width:210px">操作</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td style="text-align:center">1</td>
-                <td style="text-align:center">议价</td>
-                <td>2026-10-28 10:15:32</td>
-                <td><span class="tag tag-success">已完成</span></td>
-                <td style="text-align:center"><span class="link" onclick="openNegoView(this)">查看</span></td>
-              </tr>
-              <tr>
-                <td style="text-align:center">2</td>
-                <td style="text-align:center">议价</td>
-                <td>2026-10-28 14:20:08</td>
-                <td><span class="tag tag-success">已完成</span></td>
-                <td style="text-align:center"><span class="link" onclick="openNegoView(this)">查看</span></td>
-              </tr>
-            </tbody>
+            <tbody id="etNegoTbody"></tbody>
           </table>
+        </div>
+      </div>
         </div>
       </div>
     </div>
@@ -16362,11 +16354,133 @@ function negoSetQuote(idx) {
   _negoStepApply();
 }
 // 同一议价记录在各镜像列表中的行（评标节点议价记录 / 开评标议价步骤两套）
+// ===== 7补.329 议价截止时间与提前结束 =====
+var _NEGO_NOW = '2026-10-28 15:20:00';   // 演示时钟
+var _ET_NEGO = [
+  { no: 1, type: '议价', time: '2026-10-28 10:15:32', orig: '2026-10-28 10:45', actual: '2026-10-28 10:45', st: 'done', sub: 3, total: 3 },
+  { no: 2, type: '议价', time: '2026-10-28 14:20:08', orig: '2026-10-28 15:00', actual: '2026-10-28 14:52', st: 'done', sub: 3, total: 3, early: '全部 3 家已提交，提前结束' },
+  { no: 3, type: '议价', time: '2026-10-28 15:10:00', orig: '2026-10-28 16:00', actual: '—', st: 'ing', sub: 1, total: 2,
+    missing: ['南京恒通机电有限公司'] }
+];
+function _etNowStr() { return _NEGO_NOW; }
+function _etFmtDT(v) { return v || '—'; }
+function _etNegoItem(idx) { return _ET_NEGO[idx]; }
+function _etNegoRender() {
+  var tb = document.getElementById('etNegoTbody');
+  if (!tb) return;
+  tb.innerHTML = _ET_NEGO.map(function (r, i) {
+    var stTxt = r.st === 'done'
+      ? '<span class="tag tag-success">已完成</span>'
+      : '<span class="tag tag-warning">进行中</span>';
+    var ops;
+    if (r.st === 'done') {
+      ops = '<span class="link" onclick="openNegoView(this)">查看</span>';
+    } else {
+      ops = '<span class="link" onclick="openNegoIng(' + i + ')">查看</span>' +
+        ' <span class="link" onclick="openNegoExtend(' + i + ')">延长截止时间</span>' +
+        ' <span class="link" style="color:#e8380d;font-weight:600" onclick="negoEndEarly(' + i + ')">提前结束</span>';
+    }
+    var tip = r.early ? ' title="' + r.early + '"' : '';
+    return '<tr><td style="text-align:center">' + (i + 1) + '</td><td style="text-align:center">' + r.type + '</td>' +
+      '<td>' + r.time + '</td><td style="text-align:center">' + _etFmtDT(r.orig) + '</td>' +
+      '<td style="text-align:center">' + (r.actual === '—' ? '<span style="color:var(--text-muted)">—</span>' : '<b>' + r.actual + '</b>') + '</td>' +
+      '<td style="text-align:center"' + tip + '>' + stTxt + '</td><td>' + ops + '</td></tr>';
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px">暂无议价记录</td></tr>';
+}
+// 延长截止时间：只能往后
+function openNegoExtend(idx) {
+  var r = _ET_NEGO[idx]; if (!r) return;
+  var m = document.getElementById('modalNegoExtend');
+  if (!m) return;
+  document.getElementById('negoExtTitle').textContent = '延长议价截止时间 · 第' + r.no + '轮';
+  var cur = r.orig || '';
+  document.getElementById('negoExtInfo').innerHTML = '当前截止时间 <b>' + cur + '</b>；延长后投标人可见新时间，并在新截止时间前可继续修改报价。' +
+    '<br>如需提前结束本轮议价，请用「提前结束」，不要通过修改时间实现。';
+  var inp = document.getElementById('negoExtTime');
+  inp.min = cur.replace(' ', 'T');
+  inp.value = cur.replace(' ', 'T');
+  m.setAttribute('data-idx', String(idx));
+  showModal('modalNegoExtend');
+}
+function confirmNegoExtend() {
+  var m = document.getElementById('modalNegoExtend');
+  var idx = parseInt(m.getAttribute('data-idx'), 10);
+  var r = _ET_NEGO[idx]; if (!r) return;
+  var v = document.getElementById('negoExtTime').value;
+  if (!v) { _toast('请选择新的截止时间'); return; }
+  var nv = v.replace('T', ' ');
+  if (nv <= (r.orig || '')) { _toast('议价截止时间只能往后调整，不能早于当前截止时间 ' + r.orig); return; }
+  var old = r.orig;
+  r.orig = nv;
+  hideModal('modalNegoExtend');
+  _etNegoRender();
+  if (typeof _btNegoExtendSync === 'function') _btNegoExtendSync(r.no, nv);
+  _toast('第' + r.no + '轮议价截止时间已延长：' + old + ' → ' + nv + '\n\n投标人在新截止时间前仍可提交或修改报价。');
+}
+// 进行中轮次详情
+function openNegoIng(idx) {
+  var r = _ET_NEGO[idx]; if (!r) return;
+  var m = document.getElementById('modalNegoIng');
+  if (!m) return;
+  document.getElementById('negoIngTitle').textContent = '议价记录 · 第' + r.no + '轮（进行中）';
+  var miss = (r.missing && r.missing.length) ? r.missing.join('、') : '—';
+  document.getElementById('negoIngBody').innerHTML =
+    '<div style="display:grid;grid-template-columns:120px 1fr;row-gap:8px;font-size:12px">' +
+    '<div style="color:var(--text-secondary)">议价轮次：</div><div>第' + r.no + '轮</div>' +
+    '<div style="color:var(--text-secondary)">提交时间：</div><div>' + r.time + '</div>' +
+    '<div style="color:var(--text-secondary)">原截止时间：</div><div>' + r.orig + '</div>' +
+    '<div style="color:var(--text-secondary)">实际截止时间：</div><div>—（进行中）</div>' +
+    '<div style="color:var(--text-secondary)">提交情况：</div><div>已提交 ' + r.sub + ' / 共 ' + r.total + ' 家</div>' +
+    '<div style="color:var(--text-secondary)">未提交：</div><div>' + miss + '</div>' +
+    '</div>';
+  showModal('modalNegoIng');
+}
+// 提前结束：全部提交可直接结束；有未提交须写理由
+function negoEndEarly(idx) {
+  var r = _ET_NEGO[idx]; if (!r) return;
+  var done = (r.sub || 0), total = (r.total || 0);
+  if (done >= total) {
+    _pageConfirm('第' + r.no + '轮议价全部 ' + total + ' 家投标人已提交报价，确认提前结束本轮议价？', function () {
+      _negoFinish(idx, '', false);
+    });
+    return;
+  }
+  var m = document.getElementById('modalNegoEndEarly');
+  if (!m) return;
+  document.getElementById('negoEndTitle').textContent = '提前结束议价 · 第' + r.no + '轮';
+  document.getElementById('negoEndInfo').innerHTML = '本轮共 <b>' + total + '</b> 家投标人，已提交 <b>' + done + '</b> 家，尚有 <b style="color:#e8380d">' + (total - done) +
+    '</b> 家未提交' + ((r.missing && r.missing.length) ? '（' + r.missing.join('、') + '）' : '') + '。提前结束需填写理由，结束后投标人不可再提交或修改报价。';
+  document.getElementById('negoEndReason').value = '';
+  m.setAttribute('data-idx', String(idx));
+  showModal('modalNegoEndEarly');
+}
+function confirmNegoEndEarly() {
+  var m = document.getElementById('modalNegoEndEarly');
+  var idx = parseInt(m.getAttribute('data-idx'), 10);
+  var reason = (document.getElementById('negoEndReason').value || '').trim();
+  if (!reason) { _toast('请填写未提交投标人的情况说明后再提前结束'); return; }
+  hideModal('modalNegoEndEarly');
+  _negoFinish(idx, reason, true);
+}
+function _negoFinish(idx, reason, byEarly) {
+  var r = _ET_NEGO[idx]; if (!r) return;
+  r.st = 'done';
+  r.actual = _etNowStr();
+  r.early = byEarly ? ('提前结束：' + reason) : '全部提交后提前结束';
+  r.reason = reason || '';
+  _etNegoRender();
+  if (typeof _btNegoEndSync === 'function') _btNegoEndSync(r.no, r.actual);
+  _toast('第' + r.no + '轮议价已结束（实际截止 ' + r.actual + '）' + (reason ? '\n\n已记录理由：' + reason : '') + '\n\n投标人端提交入口已关闭。');
+}
 function _negoRowsUpdate(idx) {
   var rec = _negoDynRecs[idx];
   var st = { ing: '<span class="tag tag-warning">审核中</span>', ok: '<span class="tag tag-info">审核通过 · 待发送</span>', sent: '<span class="tag tag-warning">报价中</span>' }[rec.st];
   var op = '<span class="link" onclick="openNegoView(this)">查看</span>' + (rec.st === 'ok' ? ' <span class="link" onclick="negoSetQuote(' + idx + ')">设置报价时间</span>' : '');
-  document.querySelectorAll('tr[data-nv-dyn="' + idx + '"]').forEach(function (tr) { tr.cells[3].innerHTML = st; tr.cells[4].innerHTML = op; });
+  document.querySelectorAll('tr[data-nv-dyn="' + idx + '"]').forEach(function (tr) {
+    if (tr.cells.length >= 7) { tr.cells[5].innerHTML = st; tr.cells[6].innerHTML = op; }
+    else { tr.cells[3].innerHTML = st; tr.cells[4].innerHTML = op; }
+  });
+  if (typeof _etNegoRender === 'function') _etNegoRender();
 }
 // 报价截止时间：指定截止时间 / 倒计时 N 分钟（7补.50）
 function onNegoEndModeChange() {
@@ -16666,10 +16780,34 @@ function _nvItemRank() {
 // ===== 7补.54 投标人端议价回复：投标工具「再次报价」节点 =====
 // 采购人每发起一次议价记录（新增议价记录·提交），此处同步新增一条；「回复」进入回复界面（复用最终报价面板，文案切换为议价）
 var _btNegoList = [
-  { no: 1, time: '2026-10-28 15:10:00', end: '指定截止时间：2026-10-28 15:40', notice: '请在截止时间前提交议价报价，逾期未提交视为沿用原报价。',
-    reply: { t: '2026-10-28 15:22:18', amt: 1250000.00, s: '合同签订后90天', w: '24个月' } },
-  { no: 2, time: '2026-10-28 16:05:00', end: '倒计时 30 分钟（至 2026-10-28 16:35）', notice: '本轮仅邀请前两名，请在倒计时结束前提交报价。', reply: null }
+  { no: 1, time: '2026-10-28 10:15:32', end: '指定截止时间：2026-10-28 10:45', endAt: '2026-10-28 10:45', orig: '2026-10-28 10:45', actual: '2026-10-28 10:45',
+    notice: '请在截止时间前提交议价报价，逾期未提交视为沿用原报价。',
+    reply: { t: '2026-10-28 10:28:10', amt: 1280000.00, s: '合同签订后90天', w: '24个月' } },
+  { no: 2, time: '2026-10-28 14:20:08', end: '指定截止时间：2026-10-28 15:00（已提前结束）', endAt: '2026-10-28 15:00', orig: '2026-10-28 15:00', actual: '2026-10-28 14:52',
+    notice: '本轮为最后一轮，提交后仍需在截止前确认。',
+    reply: { t: '2026-10-28 14:35:44', amt: 1250000.00, s: '合同签订后90天', w: '24个月' } },
+  { no: 3, time: '2026-10-28 15:10:00', end: '指定截止时间：2026-10-28 16:00', endAt: '2026-10-28 16:00', orig: '2026-10-28 16:00', actual: '—',
+    notice: '请在截止时间前提交议价报价，截止前可反复修改并重新提交。',
+    reply: { t: '2026-10-28 15:12:30', amt: 1240000.00, s: '合同签订后90天', w: '24个月' } }
 ];
+// 7补.329 截止判断：未到截止才允许提交/修改
+function _btNegoExpired(r) {
+  if (!r) return true;
+  if (r.actual && r.actual !== '—') return true;
+  var at = r.endAt || '';
+  if (!at) return false;
+  return _NEGO_NOW > at;
+}
+function _btNegoExtendSync(no, nv) {
+  var r = _btNegoList.filter(function (x) { return x.no === no; })[0];
+  if (r) { r.endAt = nv; r.end = r.end.indexOf('倒计时') === 0 ? ('倒计时（至 ' + nv + '）') : ('指定截止时间：' + nv); r.orig = nv; }
+  _btNegoRender();
+}
+function _btNegoEndSync(no, at) {
+  var r = _btNegoList.filter(function (x) { return x.no === no; })[0];
+  if (r) r.actual = at;
+  _btNegoRender();
+}
 var _btNegoCtx = null, _btFqHome = null, _btFqSaved = null;
 var _BT_ME = '泰州建设工程有限公司';
 function _btMoney(v) { return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -16680,9 +16818,14 @@ function _btNegoRender() {
   if (!_btNegoList.length) { tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:30px">暂无议价记录</td></tr>'; return; }
   tb.innerHTML = _btNegoList.map(function (r, i) {
     return '<tr><td style="text-align:center">' + (i + 1) + '</td><td style="text-align:center">第' + r.no + '轮</td><td style="text-align:center">' + r.time + '</td><td style="text-align:center">' + r.end + '</td><td>' + (r.notice || '—') + '</td>' +
-      '<td style="text-align:center;white-space:nowrap">' + (r.reply ? '<span class="tag tag-success">已回复</span>' : '<span class="tag tag-warning">待回复</span>') + '</td>' +
+      '<td style="text-align:center;white-space:nowrap">' + (_btNegoExpired(r) ? (r.reply ? '<span class="tag tag-success">已回复</span>' : '<span class="tag tag-info">未回复</span>') : (r.reply ? '<span class="tag tag-success">已回复·可修改</span>' : '<span class="tag tag-warning">待回复</span>')) + '</td>' +
       '<td style="text-align:center">' + (r.reply ? r.reply.t : '—') + '</td><td style="text-align:center">' + (r.reply ? _btNegoReplyTxt(r.reply) : '—') + '</td>' +
-      '<td style="text-align:center">' + (r.reply ? '<span class="link" onclick="btNegoOpen(' + i + ', true)">查看</span>' : '<span class="link" style="color:#e8380d;font-weight:600" onclick="btNegoOpen(' + i + ')">回复</span>') + '</td></tr>';
+      '<td style="text-align:center;white-space:nowrap">' + (function () {
+        var exp = _btNegoExpired(r);
+        if (exp) return r.reply ? '<span class="link" onclick="btNegoOpen(' + i + ', true)">查看</span>' : '<span style="color:var(--text-muted)">已截止</span>';
+        if (r.reply) return '<span class="link" style="color:#e8380d;font-weight:600" onclick="btNegoOpen(' + i + ')">修改</span> <span class="link" onclick="btNegoOpen(' + i + ', true)">查看</span>';
+        return '<span class="link" style="color:#e8380d;font-weight:600" onclick="btNegoOpen(' + i + ')">回复</span>';
+      })() + '</td></tr>';
   }).join('');
 }
 function _btNegoPrev(i) {
@@ -16743,6 +16886,7 @@ function btNegoBack(silent) {
 }
 function _btNegoSubmitted(rep) {
   var r = _btNegoList[_btNegoCtx.idx];
+  if (_btNegoExpired(r)) { _toast('本轮议价已截止或已结束，不可再提交或修改报价'); return; }
   rep.t = (typeof _nowStr === 'function') ? _nowStr() : r.time;
   r.reply = rep;
   if (r.pRec) r.pRec.replies[_BT_ME] = rep;   // 同步至采购人端议价记录
@@ -16765,6 +16909,7 @@ function _negoSyncNew(names, info) {
     tb.appendChild(tr);
   });
   rec.no = (bodies[0] ? bodies[0].rows.length : _btNegoList.length + 1);
+  _ET_NEGO.push({ no: rec.no, type: '议价', time: rec.time, orig: rec.end || '待设置', actual: '—', st: 'ing', sub: 0, total: (names || []).length });
   _negoRowsUpdate(idx);
   return idx;
 }
@@ -16772,8 +16917,10 @@ function _negoSend(idx, endTxt, notice) {
   var rec = _negoDynRecs[idx];
   rec.end = endTxt; rec.notice = notice; rec.st = 'sent';
   rec.sendTime = (typeof _nowStr === 'function') ? _nowStr() : '2026-10-28 17:00:00';
+  var _er = _ET_NEGO[_ET_NEGO.length - 1];
+  if (_er) { _er.orig = endTxt; }
   _negoRowsUpdate(idx);
-  if (rec.names.indexOf(_BT_ME) >= 0) _btNegoList.push({ no: _btNegoList.length + 1, time: rec.sendTime, end: endTxt, notice: notice, reply: null, pRec: rec });
+  if (rec.names.indexOf(_BT_ME) >= 0) _btNegoList.push({ no: _btNegoList.length + 1, time: rec.sendTime, end: endTxt, endAt: endTxt, orig: endTxt, actual: '—', notice: notice, reply: null, pRec: rec });
   _btNegoRender();
 }
 // 采购人端查看新增（动态）议价记录：发起记录 + 回复记录（与投标工具回复同步）
@@ -16787,6 +16934,8 @@ function _nvRenderDyn(rec, no) {
   var h = '<div class="nv-sec">发起记录</div><div class="nv-grid"><div><span>议价轮次：</span>第' + no + '轮</div><div><span>发起时间：</span>' + rec.time + '</div><div><span>发起人：</span>张采购员</div>' +
     '<div style="grid-column:1 / -1"><span>审核情况：</span>' + _au + '</div>' +
     '<div><span>报价类型：</span>单次报价（再次）</div><div style="grid-column:2 / -1"><span>报价截止：</span>' + (rec.end || '审核通过后设置') + (rec.sendTime ? '（' + rec.sendTime + ' 发送）' : '') + '</div>' +
+    '<div><span>原截止时间：</span>' + (rec.orig || rec.end || '—') + '</div><div><span>实际截止时间：</span>' + (rec.actual || '—') + '</div>' +
+    (rec.early ? '<div style="grid-column:1 / -1"><span>结束方式：</span>' + rec.early + '</div>' : '') +
     '<div style="grid-column:1 / -1"><span>参与议价投标人：</span>' + rec.names.join('、') + '（共 ' + rec.names.length + ' 家）</div>' +
     '<div style="grid-column:1 / -1"><span>报价须知：</span>' + (rec.notice || '—') + '</div>' + _extra + '</div>';
   if (rec.st && rec.st !== 'sent') {   // 7补.180 未发送：只显示邀请名单与审核情况
@@ -20240,7 +20389,14 @@ function dsExportBid() {
 // ===== 7补.208 原型版本更新记录：数据由《原型迭代改动记录（需求文档素材）.md》生成（gen_verlog.py），每次更新原型后重新生成 =====
 /* VERLOG-BEGIN */
 var _VER_LOG = [
+  
   {
+    "no": "7补.329",
+    "d": "2026-12-11",
+    "t": "议价截止时间可延长；全部提交可提前结束（未提交须填理由）；记录原截止与实际截止",
+    "s": "一、延长截止时间：开评标系统「议价记录」进行中一轮的操作列新增「延长截止时间」，弹窗回显当前截止时间，输入框最小值为当前值，只能往后；被拒时提示「议价截止时间只能往后调整，不能早于当前截止时间 X」。延后成功即时生效，投标人端报价截止时间同步，截止前仍可修改报价。二、提前结束：进行中一轮新增独立「提前结束」入口（不通过修改时间实现）。全部邀请投标人已提交时弹确认「第N轮议价全部 X 家投标人已提交报价，确认提前结束本轮议价？」；存在未提交时弹窗列明未提交家数与投标人，理由必填，确认后本轮立即结束。三、记录字段：议价记录表改为 序号 / 议价·流标 / 提交时间 / 原截止时间 / 实际截止时间 / 状态 / 操作；原截止时间取发起时设定的时间，实际截止时间取结束时真实时间（延长后的新时间或提前结束时刻）。四、截止控制：投标人端未到截止可「修改」并重新提交，截止后按钮置灰、状态显示「已回复」，提交与修改一律拦截并提示「本轮议价已截止或已结束，不可再提交或修改报价」。五、演示口径：当前时间 2026-10-28 15:20，第 1、2 轮已完成，第 3 轮进行中（邀请 2 家、1 家已提交），第 2 轮为提前结束示例。"
+  },
+{
     "no": "7补.328",
     "d": "2026-12-11",
     "t": "新增【最终报价记录】按钮，集中查看截止时间调整与提前结束提交留痕",
@@ -33799,5 +33955,41 @@ function _ntcOpenResult(link, id) {
 _modMarkLockables();
 _modBtnState();
 </script>
+<!-- 7补.329 议价：延长截止时间 / 提前结束 -->
+<div class="modal-overlay" id="modalNegoExtend">
+  <div class="modal" style="width:520px">
+    <div class="modal-header"><h3 id="negoExtTitle">延长议价截止时间</h3><div class="modal-close" onclick="hideModal('modalNegoExtend')">×</div></div>
+    <div class="modal-body" style="padding:20px 24px">
+      <div id="negoExtInfo" style="background:#e6f4ff;border:1px solid #91caff;border-radius:4px;padding:10px 14px;font-size:12px;color:#0958d9;line-height:1.9;margin-bottom:16px"></div>
+      <div class="form-item"><span class="form-label required" style="min-width:130px;text-align:right">新的截止时间:</span>
+        <input class="form-input" type="datetime-local" id="negoExtTime" style="flex:1"></div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.8">只能往后调整；延长后投标人在新截止时间前仍可修改报价。如需提前结束，请用「提前结束」。</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-default" onclick="hideModal('modalNegoExtend')">取消</button><button class="btn btn-primary" onclick="confirmNegoExtend()">确认延长</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalNegoIng">
+  <div class="modal" style="width:520px">
+    <div class="modal-header"><h3 id="negoIngTitle">议价记录</h3><div class="modal-close" onclick="hideModal('modalNegoIng')">×</div></div>
+    <div class="modal-body" style="padding:20px 24px"><div id="negoIngBody"></div></div>
+    <div class="modal-footer"><button class="btn btn-default" onclick="hideModal('modalNegoIng')">关 闭</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalNegoEndEarly">
+  <div class="modal" style="width:560px">
+    <div class="modal-header"><h3 id="negoEndTitle">提前结束议价</h3><div class="modal-close" onclick="hideModal('modalNegoEndEarly')">×</div></div>
+    <div class="modal-body" style="padding:20px 24px">
+      <div id="negoEndInfo" style="background:#fff7e6;border:1px solid #ffd591;border-radius:4px;padding:10px 14px;font-size:12px;color:#d46b08;line-height:1.9;margin-bottom:16px"></div>
+      <div class="form-item" style="align-items:flex-start"><span class="form-label required" style="min-width:110px;text-align:right;line-height:32px">未提交理由:</span>
+        <textarea id="negoEndReason" placeholder="请说明未提交投标人的情况（必填），随本轮议价一并留痕" style="flex:1;min-height:88px;border:1px solid var(--border);border-radius:4px;padding:8px 10px;font-size:12px;outline:none;font-family:inherit;resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-default" onclick="hideModal('modalNegoEndEarly')">取消</button><button class="btn btn-primary" onclick="confirmNegoEndEarly()">确认提前结束</button></div>
+  </div>
+</div>
+
+
+<script>document.addEventListener("DOMContentLoaded", function () { try { _etNegoRender(); _btNegoRender(); } catch (e) { } });</script>
 </body>
 </html>
