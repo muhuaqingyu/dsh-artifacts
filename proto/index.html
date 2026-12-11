@@ -20438,7 +20438,8 @@ function dsExportBid() {
 /* VERLOG-BEGIN */
 var _VER_LOG = [
   
-      { no: "7补.330", d: "2026-12-11", t: "商务标发布新增报价设置：阶梯报价（按数量分段）、费率报价（只比费率）、分项多币种与汇率", s: "一、商务标发布：新增「报价设置」区块——报价形态（金额/费率，费率可选 %/‰）、允许外币（是/否，USD/EUR/HKD 汇率由采购人填写，默认 7.12/7.78/0.91）、阶梯报价（按分项勾选并设置 1–3 段数量区间），保存后写入报价配置。二、投标工具分项报价表：启用了阶梯的分项，单价列改为「按阶梯报价」，弹窗按段填写含税单价、系统按段数量合计出阶梯合计并回填该行，行总价、合计、投标总报价同步；允许外币时分项可选币种，合计下方新增「折算人民币合计」（按采购人汇率折算）；费率报价时单价列改为费率输入、总价列显示「—（按费率评审）」，只比费率不比金额。三、演示数据：FX-01 施工总价默认启用 3 段（1-100 / 101-500 / 501-1000），汇率 USD 7.12。" },
+          { no: "7补.331", d: "2026-12-11", t: "修复中标候选人之后 8 个页面显示在时间轴右侧（页面容器层级错误）", s: "原因：中标候选人公示、中标公告、中标通知书、确认成交人/中标人确定、报价、项目归档、招标失败/废标、变更这 8 个页面在 HTML 中位于 #projMain 的闭合标签之外，成了 #appContainer（flex 行）下与左侧「项目进程」并列的兄弟节点，因此内容被排到时间轴右侧、宽度只剩约 894px。修复：页面初始化时把这 8 个节点按原顺序移回 #projMain，随后各页恢复为时间轴右侧整列宽度显示。" },
+{ no: "7补.330", d: "2026-12-11", t: "商务标发布新增报价设置：阶梯报价（按数量分段）、费率报价（只比费率）、分项多币种与汇率", s: "一、商务标发布：新增「报价设置」区块——报价形态（金额/费率，费率可选 %/‰）、允许外币（是/否，USD/EUR/HKD 汇率由采购人填写，默认 7.12/7.78/0.91）、阶梯报价（按分项勾选并设置 1–3 段数量区间），保存后写入报价配置。二、投标工具分项报价表：启用了阶梯的分项，单价列改为「按阶梯报价」，弹窗按段填写含税单价、系统按段数量合计出阶梯合计并回填该行，行总价、合计、投标总报价同步；允许外币时分项可选币种，合计下方新增「折算人民币合计」（按采购人汇率折算）；费率报价时单价列改为费率输入、总价列显示「—（按费率评审）」，只比费率不比金额。三、演示数据：FX-01 施工总价默认启用 3 段（1-100 / 101-500 / 501-1000），汇率 USD 7.12。" },
 {
     "no": "7补.329",
     "d": "2026-12-11",
@@ -34308,6 +34309,25 @@ document.addEventListener('input', function (e) {
   if (cell) cell.removeAttribute('data-raw');
   setTimeout(function () { _qcAugmentQuote(); }, 0);
 });
+</script>
+
+<script>
+// 7补.331 修复：中标候选人之后 8 个页面被放到了 #appContainer 下（与主内容并列），导致显示在时间轴右侧
+(function () {
+  var IDS = ['pp-proj-candidate', 'pp-proj-win-announce', 'pp-proj-notice', 'pp-proj-winner',
+             'pp-proj-quote', 'pp-proj-archive', 'pp-proj-fail', 'pp-proj-change'];
+  function fix() {
+    var main = document.getElementById('projMain');
+    if (!main) return;
+    IDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.parentElement !== main) main.appendChild(el);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix);
+  else setTimeout(fix, 0);
+  window._projMainFix = fix;
+})();
 </script>
 </body>
 </html>
