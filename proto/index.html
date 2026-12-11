@@ -16050,6 +16050,28 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
   </div>
 </div>
 
+<!-- 提交到下一步：存在未提交最终报价的投标人时，写明理由后继续（7补.327） -->
+<div class="modal-overlay" id="modalFqSubmitNext" style="z-index:10300">
+  <div class="modal" style="width:560px">
+    <div class="modal-header">
+      <h3>提交到下一步</h3>
+      <span class="modal-close" onclick="hideModal('modalFqSubmitNext')">x</span>
+    </div>
+    <div class="modal-body" style="padding:20px">
+      <div class="info-box" id="fqNextInfo" style="margin-bottom:14px"></div>
+      <div class="form-item" style="align-items:flex-start">
+        <span class="form-label required" style="min-width:96px;text-align:right;line-height:22px">未提交理由:</span>
+        <textarea class="form-input" id="fqNextReason" rows="3" style="flex:1;resize:vertical" placeholder="请说明未全部提交最终报价的原因（必填），将随本次提交留痕"></textarea>
+      </div>
+      <div id="fqNextLogWrap" style="margin-top:14px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default btn-sm" onclick="hideModal('modalFqSubmitNext')">取消</button>
+      <button class="btn btn-primary btn-sm" onclick="confirmFqSubmitNext()">确认提交</button>
+    </div>
+  </div>
+</div>
+
 <!-- 发起最终报价（商务标开标节点内：设置最终报价截止时间） -->
 <div class="modal-overlay" id="modalFinalQuote" style="z-index:10300">
   <div class="modal" style="width:540px">
@@ -18241,15 +18263,11 @@ function confirmFinalQuote() {
     var newTxt = v.replace('T', ' ');
     if (oldTxt === newTxt) { _toast('最终报价截止时间未变更'); return; }
     var newMs = Date.parse(newTxt.replace(/-/g, '/'));
-    var earlyCut = !isNaN(newMs) && newMs <= _btFqNowMs();
-    if (earlyCut) {
-      var stc = _fqSubStat();
-      if (!stc.ok) {
-        _fqRenderSubSummary();
-        _toast('存在未提交最终报价的投标人（已提交 ' + stc.submitted + '/' + stc.total + ' 家），不允许提前截止。\n\n请等待全部投标人提交后再修改截止时间。');
-        return;
-      }
-      _toast('全部 ' + stc.total + ' 家投标人已提交最终报价，可以提交提前截止。');
+    var oldMs = Date.parse(oldTxt.replace(/-/g, '/'));
+    var earlyCut = false;
+    if (!isNaN(newMs) && !isNaN(oldMs) && newMs <= oldMs) {
+      _toast('最终报价截止时间只能往后调整，不能早于当前截止时间 ' + oldTxt + '。');
+      return;
     }
     hideModal('modalFinalQuote');
     _btSetFinalQuoteOpen(true, newTxt);
@@ -18296,12 +18314,12 @@ function editFinalQuoteDeadline() {
   var cur = document.getElementById('btFqDeadlineText');
   var curTxt = cur ? cur.textContent.trim() : '';
   var info = document.getElementById('fqModalInfo');
-  if (info) info.innerHTML = '当前截止时间 <b>' + (curTxt || '—') + '</b>；修改后立即生效，投标人可见新时间并在截止前修改报价，截止后自动关闭提交入口。' +
-    '<br>如需提前截止，把时间设为已过去的时点即可。';
+  if (info) info.innerHTML = '当前截止时间 <b>' + (curTxt || '—') + '</b>；<b>只能往后调整，不能早于当前截止时间</b>，修改后立即生效，投标人可见新时间并在截止前修改报价。';
   var inp = document.getElementById('fqDeadline');
   if (inp) {
     var m = curTxt.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
     inp.value = m ? (m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5]) : '2026-10-28T13:50';
+    inp.min = inp.value;
   }
   _fqRenderSubSummary();
   _fqRenderLogs();
@@ -18327,9 +18345,9 @@ function _fqRenderSubSummary() {
   var st = _fqSubStat();
   var miss = st.total - st.submitted;
   el.innerHTML = '已提交 <b style="color:' + (st.ok ? '#2f7a1a' : '#c0392b') + '">' + st.submitted + '</b> / 共 <b>' + st.total + '</b> 家' +
-    (st.ok ? '（<span style="color:#2f7a1a">全部已提交，可以提前截止</span>）'
-           : '（<span style="color:#c0392b">尚有 ' + miss + ' 家未提交，不允许提前截止</span>）') +
-    '<div style="color:#909399;font-size:11.5px;margin-top:2px">未提交的投标人需先在投标工具中提交最终报价，再回来提前截止。</div>';
+    (st.ok ? '（<span style="color:#2f7a1a">全部已提交</span>）'
+           : '（<span style="color:#c0392b">尚有 ' + miss + ' 家未提交</span>）') +
+    '<div style="color:#909399;font-size:11.5px;margin-top:2px">此处仅供查看提交进度，不限制截止时间延后。</div>';
 }
 function _fqRenderLogs() {
   var tb = document.getElementById('fqLogBody');
@@ -18343,6 +18361,62 @@ function _fqRenderLogs() {
       '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.by) + '</td>' +
       '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.at) + '</td></tr>';
   }).join('') : '<tr><td colspan="5" style="border:1px solid #e8eaed;padding:8px;text-align:center;color:#909399">暂无修改记录</td></tr>';
+}
+// 7补.327 提交到下一步：校验最终报价是否全部提交，未全部提交须写明理由
+var _FQ_NEXT_LOGS = [];
+function bbSubmitToNext() {
+  if (typeof _evalStage !== 'undefined' && _evalStage === 'tech') { showBidderDecrypt(); return; }
+  var st = _fqSubStat();
+  if (!_btFqOpen) { showBidderDecrypt(); return; }
+  if (st.total && st.ok) {
+    _toast('全部 ' + st.total + ' 家投标人已提交最终报价，已提交到下一步。');
+    showBidderDecrypt();
+    return;
+  }
+  var el = document.getElementById('fqNextInfo');
+  if (el) {
+    var lack = st.total - st.submitted;
+    var nameTxt = (st.submitted === 0 && st.total) ? ('：<b>' + st.names.join('、') + '</b>') : '';
+    el.innerHTML = '尚有 <b style="color:#c0392b">' + lack + '</b> 家投标人未提交最终报价（已提交 ' + st.submitted + '/' + st.total + '）' + nameTxt +
+      '。<br>可写明理由后继续提交，理由与提交人、时间一并留痕。';
+  }
+  var ta = document.getElementById('fqNextReason');
+  if (ta) ta.value = '';
+  _fqRenderNextLogs();
+  showModal('modalFqSubmitNext');
+}
+function _fqRenderNextLogs() {
+  var box = document.getElementById('fqNextLogWrap');
+  if (!box) return;
+  if (!_FQ_NEXT_LOGS.length) { box.innerHTML = ''; return; }
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+  box.innerHTML = '<div style="font-size:12.5px;font-weight:600;color:#303133;margin-bottom:6px">历史提交记录</div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#f5f7fa">' +
+    '<th style="border:1px solid #e8eaed;padding:6px;width:120px">提交时间</th>' +
+    '<th style="border:1px solid #e8eaed;padding:6px;width:120px">提交人</th>' +
+    '<th style="border:1px solid #e8eaed;padding:6px;width:80px">未提交</th>' +
+    '<th style="border:1px solid #e8eaed;padding:6px">理由</th></tr></thead><tbody>' +
+    _FQ_NEXT_LOGS.map(function (r) {
+      return '<tr><td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.at) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.by) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + r.miss + ' 家</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px">' + esc(r.reason) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+function confirmFqSubmitNext() {
+  var ta = document.getElementById('fqNextReason');
+  var r = ta ? (ta.value || '').trim() : '';
+  if (!r) { _toast('请填写未提交理由后再提交'); return; }
+  var st = _fqSubStat();
+  _FQ_NEXT_LOGS.unshift({
+    at: '2026-12-11 ' + new Date().toTimeString().slice(0, 5),
+    by: _FQ_OPERATOR,
+    miss: Math.max(0, st.total - st.submitted),
+    reason: r
+  });
+  hideModal('modalFqSubmitNext');
+  _toast('已记录未提交理由（' + Math.max(0, st.total - st.submitted) + ' 家未提交），继续提交到下一步。');
+  showBidderDecrypt();
 }
 function setEvalStage(stage) {
   _evalStage = (stage === 'biz') ? 'biz' : 'tech';
@@ -20113,6 +20187,18 @@ function dsExportBid() {
 // ===== 7补.208 原型版本更新记录：数据由《原型迭代改动记录（需求文档素材）.md》生成（gen_verlog.py），每次更新原型后重新生成 =====
 /* VERLOG-BEGIN */
 var _VER_LOG = [
+  {
+    "no": "7补.327",
+    "d": "2026-12-11",
+    "t": "提交到下一步先校验最终报价，未全部提交须写明理由并留痕",
+    "s": "公布投标人名单大屏的「提交」改为先校验最终报价提交情况：全部投标人已提交的，提示「全部 N 家投标人已提交最终报价」并直接进入下一步；存在未提交的，弹出「提交到下一步」弹窗，列明未提交家数与投标人，须填写未提交理由（必填）后方可继续提交，理由连同提交人、时间、未提交家数写入历史提交记录，再次进入弹窗可见历次记录；未填理由点确认会拦截。未发起最终报价、或技术标开标时不触发该校验，保持原有流转。"
+  },
+  {
+    "no": "7补.326",
+    "d": "2026-12-11",
+    "t": "最终报价截止时间只允许往后调整",
+    "s": "最终报价截止时间只允许往后调整：「修改最终报价截止时间」弹窗内说明改为「只能往后调整，不能早于当前截止时间」，输入框最小值锁定为当前截止时间；确认时若新时间早于或等于当前截止时间，直接提示「只能往后调整，不能早于当前截止时间 X」并保持弹窗，不产生修改记录；延后成功仍记录原时间、新时间、修改人、修改时间。原 7补.325 的「提前截止」口径作废。"
+  },
   {
     "no": "7补.325",
     "d": "2026-12-11",
@@ -32105,7 +32191,7 @@ window.alert = function (msg) { _toast(msg); };
             <button id="etFinalQuoteEditBtn" style="display:none;height:26px;font-size:11px;padding:0 12px;background:#fff8ec;border:1px solid #e6a23c;border-radius:3px;color:#b26a00;font-weight:600;cursor:pointer" onclick="editFinalQuoteDeadline()">修改截止时间</button>
             <button style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="_toast('短信通知已发送（演示）')">短信通知</button>
             <button style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="_toast('已刷新（演示）')">刷新</button>
-            <button style="height:26px;font-size:11px;padding:0 14px;background:#3b82c4;border:1px solid #3b82c4;border-radius:3px;color:#fff;cursor:pointer" onclick="showBidderDecrypt()">提交</button>
+            <button style="height:26px;font-size:11px;padding:0 14px;background:#3b82c4;border:1px solid #3b82c4;border-radius:3px;color:#fff;cursor:pointer" onclick="bbSubmitToNext()">提交</button>
           </div>
         </div>
         <!-- 筛选 -->
