@@ -16063,6 +16063,23 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
         <span class="form-label required" style="min-width:150px;text-align:right">最终报价截止时间:</span>
         <input class="form-input" type="datetime-local" id="fqDeadline" style="flex:1">
       </div>
+      <div class="form-item" style="align-items:flex-start;margin-top:10px">
+        <span class="form-label" style="min-width:150px;text-align:right;line-height:22px">最终报价提交情况:</span>
+        <div id="fqSubSummary" style="flex:1;font-size:12px;line-height:1.8;color:#606266"></div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="font-size:12.5px;font-weight:600;color:#303133;margin-bottom:6px">截止时间修改记录</div>
+        <table id="fqLogTable" style="width:100%;border-collapse:collapse;font-size:11.5px">
+          <thead><tr style="background:#f5f7fa;color:#303133">
+            <th style="border:1px solid #e8eaed;padding:6px;width:44px">序号</th>
+            <th style="border:1px solid #e8eaed;padding:6px">原截止时间</th>
+            <th style="border:1px solid #e8eaed;padding:6px">修改后时间</th>
+            <th style="border:1px solid #e8eaed;padding:6px;width:120px">修改人</th>
+            <th style="border:1px solid #e8eaed;padding:6px;width:120px">修改时间</th>
+          </tr></thead>
+          <tbody id="fqLogBody"></tbody>
+        </table>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-default btn-sm" onclick="hideModal('modalFinalQuote')">取消</button>
@@ -18223,12 +18240,28 @@ function confirmFinalQuote() {
     var oldTxt = oldEl ? oldEl.textContent.trim() : '';
     var newTxt = v.replace('T', ' ');
     if (oldTxt === newTxt) { _toast('最终报价截止时间未变更'); return; }
+    var newMs = Date.parse(newTxt.replace(/-/g, '/'));
+    var earlyCut = !isNaN(newMs) && newMs <= _btFqNowMs();
+    if (earlyCut) {
+      var stc = _fqSubStat();
+      if (!stc.ok) {
+        _fqRenderSubSummary();
+        _toast('存在未提交最终报价的投标人（已提交 ' + stc.submitted + '/' + stc.total + ' 家），不允许提前截止。\n\n请等待全部投标人提交后再修改截止时间。');
+        return;
+      }
+      _toast('全部 ' + stc.total + ' 家投标人已提交最终报价，可以提交提前截止。');
+    }
     hideModal('modalFinalQuote');
     _btSetFinalQuoteOpen(true, newTxt);
     var eb = document.getElementById('etFinalQuoteBtnBig');
     if (eb) eb.textContent = '最终报价截止 ' + newTxt.slice(5, 16);
     if (typeof _btFqApplyState === 'function') _btFqApplyState();
     _bbSyncFqEditBtn();
+    _FQ_DL_LOGS.unshift({
+      from: oldTxt || '—', to: newTxt,
+      by: _FQ_OPERATOR, at: '2026-12-11 ' + new Date().toTimeString().slice(0, 5),
+      early: earlyCut
+    });
     var past = Date.parse(newTxt.replace(/-/g, '/')) < _btFqNowMs();
     _toast('最终报价截止时间已修改为 ' + newTxt + (oldTxt ? '（原 ' + oldTxt + '）' : '') +
       '。\n\n' + (past ? '新时间已过，投标人侧立即关闭提交入口。' : '投标人可见新的截止时间，截止前仍可修改并重新提交。'));
@@ -18247,6 +18280,9 @@ function confirmFinalQuote() {
 }
 // 7补.324 最终报价截止时间可修改（已开启后，采购人可在公布投标人名单大屏调整）
 var _fqEditMode = false;
+var _FQ_SUB = {};        // 投标工具侧已提交最终报价的投标人（7补.325）
+var _FQ_DL_LOGS = [];    // 截止时间修改记录（原时间、新时间、修改人、修改时间）
+var _FQ_OPERATOR = '王经玖（采购中心）';
 function _bbSyncFqEditBtn() {
   var b = document.getElementById('etFinalQuoteEditBtn');
   if (!b) return;
@@ -18267,7 +18303,46 @@ function editFinalQuoteDeadline() {
     var m = curTxt.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
     inp.value = m ? (m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5]) : '2026-10-28T13:50';
   }
+  _fqRenderSubSummary();
+  _fqRenderLogs();
   showModal('modalFinalQuote');
+}
+function _fqBoardNames() {
+  var out = [];
+  var t = document.querySelector('#bbListView table');
+  if (t && t.tBodies[0]) Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {
+    if (r.cells.length >= 2) out.push((r.cells[1].textContent || '').trim());
+  });
+  return out;
+}
+function _fqSubStat() {
+  var names = _fqBoardNames();
+  var total = names.length;
+  var submitted = Math.min(total, Object.keys(_FQ_SUB).length);
+  return { total: total, submitted: submitted, ok: total > 0 && submitted >= total, names: names };
+}
+function _fqRenderSubSummary() {
+  var el = document.getElementById('fqSubSummary');
+  if (!el) return;
+  var st = _fqSubStat();
+  var miss = st.total - st.submitted;
+  el.innerHTML = '已提交 <b style="color:' + (st.ok ? '#2f7a1a' : '#c0392b') + '">' + st.submitted + '</b> / 共 <b>' + st.total + '</b> 家' +
+    (st.ok ? '（<span style="color:#2f7a1a">全部已提交，可以提前截止</span>）'
+           : '（<span style="color:#c0392b">尚有 ' + miss + ' 家未提交，不允许提前截止</span>）') +
+    '<div style="color:#909399;font-size:11.5px;margin-top:2px">未提交的投标人需先在投标工具中提交最终报价，再回来提前截止。</div>';
+}
+function _fqRenderLogs() {
+  var tb = document.getElementById('fqLogBody');
+  if (!tb) return;
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+  tb.innerHTML = _FQ_DL_LOGS.length ? _FQ_DL_LOGS.map(function (r, i) {
+    return '<tr>' +
+      '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + (i + 1) + '</td>' +
+      '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.from) + '</td>' +
+      '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.to) + '</td>' +
+      '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.by) + '</td>' +
+      '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.at) + '</td></tr>';
+  }).join('') : '<tr><td colspan="5" style="border:1px solid #e8eaed;padding:8px;text-align:center;color:#909399">暂无修改记录</td></tr>';
 }
 function setEvalStage(stage) {
   _evalStage = (stage === 'biz') ? 'biz' : 'tech';
@@ -20038,6 +20113,12 @@ function dsExportBid() {
 // ===== 7补.208 原型版本更新记录：数据由《原型迭代改动记录（需求文档素材）.md》生成（gen_verlog.py），每次更新原型后重新生成 =====
 /* VERLOG-BEGIN */
 var _VER_LOG = [
+  {
+    "no": "7补.325",
+    "d": "2026-12-11",
+    "t": "提前截止先校验最终报价提交情况，并留存截止时间修改记录",
+    "s": "「修改最终报价截止时间」弹窗改为带校验与留痕：弹窗内新增「最终报价提交情况」（已提交 x / 共 y 家）与「截止时间修改记录」表。点「确认修改」时，若新时间已到或已过（即提前截止），先校验全部投标人是否都已提交最终报价——已全部提交的提示「全部 N 家投标人已提交最终报价，可以提交提前截止」并生效；仍有未提交的提示「存在未提交最终报价的投标人（已提交 x/y 家），不允许提前截止」，弹窗保持打开、截止时间不变。每次修改成功都记录原截止时间、修改后时间、修改人（当前登录人）与修改时间，按时间倒序展示；仅调整到未来时间时不触发提交校验，同样留痕。"
+  },
   {
     "no": "7补.324",
     "d": "2026-12-11",
@@ -29983,6 +30064,7 @@ function submitBtFinalQuote() {
   var fmt = n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var was = _btFqSubmitted;
   _btFqLogAdd(fmt, supply, warranty);
+  _FQ_SUB['hktbr02'] = { at: '2026-10-28 13:41:20', amt: fmt };   // 7补.325 供采购人端提前截止校验
   _toast((was ? '最终报价已修改：' : '最终报价已提交：') + fmt + ' 元（' + _btNumToCn(n) + '）\n\n' +
     '截止时间前可再次修改并重新提交，截止后不可提交；最终报价将在开标解密后公示。');
 }
