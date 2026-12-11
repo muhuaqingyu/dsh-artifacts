@@ -15700,12 +15700,12 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
                   <!-- 子步骤：最终报价（开评标系统发起最终报价后显示，截止前可递交） -->
                   <div class="bt-ro-panel" id="btRoPanel-finalquote" style="display:none;padding:12px 16px 20px">
                     <div style="margin-bottom:14px">
-                      <div style="display:flex;align-items:center;gap:8px"><span style="width:3px;height:16px;background:#1677ff;border-radius:1px"></span><span style="font-size:15px;color:#222" id="btFqHdTitle">最终报价</span><span style="font-size:12px;color:#e8380d" id="btFqHdSub">* 签到后、解密前递交</span></div>
+                      <div style="display:flex;align-items:center;gap:8px"><span style="width:3px;height:16px;background:#1677ff;border-radius:1px"></span><span style="font-size:15px;color:#222" id="btFqHdTitle">最终报价</span><span style="font-size:12px;color:#e8380d" id="btFqHdSub">* 签到后、解密前递交，截止前可修改</span></div>
                     </div>
                       <!-- 截止时间提示 -->
                       <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:12px 16px;margin-bottom:20px;font-size:13px;color:#856404;display:flex;align-items:stretch;gap:10px">
                         <span style="width:3px;background:#e6a23c;border-radius:2px;flex-shrink:0"></span>
-                        <div id="btFqTip">招标人已发起最终报价，请在截止时间 <b id="btFqDeadlineText">2026-10-28 13:50</b> 前提交；截止后系统自动关闭提交入口。</div>
+                        <div id="btFqTip">招标人已发起最终报价，请在截止时间 <b id="btFqDeadlineText">2026-10-28 13:50</b> 前提交；<b>截止前可修改并重新提交</b>，截止后系统自动关闭提交入口。</div>
                       </div>
 
                       <!-- 上轮报价参考：仅议价回复显示；最终报价不显示首轮报价（7补.227） -->
@@ -15772,7 +15772,7 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
 
                       <!-- 提交 -->
                       <div style="background:#fff;border:1px solid var(--border-light);border-radius:4px;padding:20px;margin-bottom:20px">
-                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;padding-left:4px" id="btFqSubmitTip">提交后不可撤回；最终报价将在开标解密后公示。</div>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;padding-left:4px" id="btFqSubmitTip">截止时间前可修改并重新提交；截止后不可提交或修改。最终报价将在开标解密后公示。</div>
                         <div style="text-align:right">
                           <button class="btn btn-primary" style="padding:8px 28px;font-size:13px" id="btFqSubmitBtn" onclick="submitBtFinalQuote()">提交最终报价</button>
                         </div>
@@ -16054,11 +16054,11 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
 <div class="modal-overlay" id="modalFinalQuote" style="z-index:10300">
   <div class="modal" style="width:540px">
     <div class="modal-header">
-      <h3>发起最终报价</h3>
+      <h3 id="fqModalTitle">发起最终报价</h3>
       <span class="modal-close" onclick="hideModal('modalFinalQuote')">x</span>
     </div>
     <div class="modal-body" style="padding:20px">
-      <div class="info-box" style="margin-bottom:16px">系统将通知所有投标人进行最终报价；在截止时间之前，投标人均可递交最终报价，截止时间到后自动关闭递交。</div>
+      <div class="info-box" style="margin-bottom:16px" id="fqModalInfo">系统将通知所有投标人进行最终报价；截止时间前投标人可反复修改，截止后自动关闭递交。</div>
       <div class="form-item">
         <span class="form-label required" style="min-width:150px;text-align:right">最终报价截止时间:</span>
         <input class="form-input" type="datetime-local" id="fqDeadline" style="flex:1">
@@ -16066,7 +16066,7 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
     </div>
     <div class="modal-footer">
       <button class="btn btn-default btn-sm" onclick="hideModal('modalFinalQuote')">取消</button>
-      <button class="btn btn-primary btn-sm" onclick="confirmFinalQuote()">确认发起</button>
+      <button class="btn btn-primary btn-sm" id="fqConfirmBtn" onclick="confirmFinalQuote()">确认发起</button>
     </div>
   </div>
 </div>
@@ -18181,8 +18181,35 @@ function joinFeishuMeeting(btn) {
 }
 
 // ===== 最终报价：公布投标人名单大屏内「发起最终报价」按钮 → 设置最终报价截止时间 =====
+// 7补.323 投标文件递交情况（公布投标人名单大屏）：全部递交才允许在投标截止前提前开启最终报价
+function _bbSubmitStat() {
+  var total = 0, submitted = 0;
+  var t = document.querySelector('#bbListView table');
+  if (t && t.tBodies[0]) {
+    Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {
+      if (r.cells.length < 3) return;
+      total++;
+      if ((r.cells[2].textContent || '').indexOf('已递交') >= 0) submitted++;
+    });
+  }
+  return { total: total, submitted: submitted };
+}
 function openFinalQuoteModal() {
   if (typeof _evalStage !== 'undefined' && _evalStage === 'tech') { _toast('技术标开标不发起最终报价，最终报价仅在商务标开标中发起'); return; }
+  var st = _bbSubmitStat();
+  if (st.total && st.submitted < st.total) {
+    _toast('还有 ' + (st.total - st.submitted) + ' 家投标人未递交投标文件（' + st.submitted + '/' + st.total + '）。\n\n需全部递交后才可提前开启最终报价；也可等投标截止后按正常流程开启。');
+    return;
+  }
+  var info = document.getElementById('fqModalInfo');
+  if (info) {
+    info.innerHTML = st.total
+      ? '全部 <b>' + st.total + '</b> 家投标人均已递交投标文件，可在投标截止前<b>提前开启</b>最终报价；开启后投标人在截止时间前可反复修改并重新提交，截止后系统关闭提交入口。'
+      : '系统将通知所有投标人进行最终报价；截止时间前投标人可反复修改并重新提交，截止后自动关闭提交入口。';
+  }
+  _fqEditMode = false;
+  var _tt = document.getElementById('fqModalTitle'); if (_tt) _tt.textContent = '发起最终报价';
+  var _cb = document.getElementById('fqConfirmBtn'); if (_cb) _cb.textContent = '确认发起';
   var inp = document.getElementById('fqDeadline');
   if (inp && !inp.value) inp.value = '2026-10-28T13:50'; // 演示默认截止时间（签到后、解密前）
   showModal('modalFinalQuote');
@@ -18191,12 +18218,56 @@ function confirmFinalQuote() {
   var inp = document.getElementById('fqDeadline');
   var v = (inp && inp.value) ? inp.value.trim() : '';
   if (!v) { _toast('请设置最终报价截止时间'); return; }
+  if (_fqEditMode) {
+    var oldEl = document.getElementById('btFqDeadlineText');
+    var oldTxt = oldEl ? oldEl.textContent.trim() : '';
+    var newTxt = v.replace('T', ' ');
+    if (oldTxt === newTxt) { _toast('最终报价截止时间未变更'); return; }
+    hideModal('modalFinalQuote');
+    _btSetFinalQuoteOpen(true, newTxt);
+    var eb = document.getElementById('etFinalQuoteBtnBig');
+    if (eb) eb.textContent = '最终报价截止 ' + newTxt.slice(5, 16);
+    if (typeof _btFqApplyState === 'function') _btFqApplyState();
+    _bbSyncFqEditBtn();
+    var past = Date.parse(newTxt.replace(/-/g, '/')) < _btFqNowMs();
+    _toast('最终报价截止时间已修改为 ' + newTxt + (oldTxt ? '（原 ' + oldTxt + '）' : '') +
+      '。\n\n' + (past ? '新时间已过，投标人侧立即关闭提交入口。' : '投标人可见新的截止时间，截止前仍可修改并重新提交。'));
+    return;
+  }
   hideModal('modalFinalQuote');
   var label = '最终报价截止 ' + v.replace('T', ' ').slice(5, 16);
   var b = document.getElementById('etFinalQuoteBtnBig');
   if (b) b.textContent = label;
   _btSetFinalQuoteOpen(true, v.replace('T', ' '));
-  _toast('已发起最终报价。\n\n系统已通知所有投标人，投标人可在 ' + v.replace('T', ' ') + ' 前递交最终报价，截止时间后自动关闭递交。');
+  var st2 = _bbSubmitStat();
+  var early = st2.total && st2.submitted >= st2.total;
+  _toast((early ? '已提前开启最终报价（全部 ' + st2.total + ' 家投标人已递交投标文件）。' : '已发起最终报价。') +
+    '\n\n系统已通知所有投标人，投标人可在 ' + v.replace('T', ' ') + ' 前递交最终报价，截止前可反复修改，截止后自动关闭递交。');
+  _bbSyncFqEditBtn();
+}
+// 7补.324 最终报价截止时间可修改（已开启后，采购人可在公布投标人名单大屏调整）
+var _fqEditMode = false;
+function _bbSyncFqEditBtn() {
+  var b = document.getElementById('etFinalQuoteEditBtn');
+  if (!b) return;
+  b.style.display = _btFqOpen ? '' : 'none';
+}
+function editFinalQuoteDeadline() {
+  if (!_btFqOpen) { _toast('尚未发起最终报价，请先点「发起最终报价」'); return; }
+  _fqEditMode = true;
+  var title = document.getElementById('fqModalTitle'); if (title) title.textContent = '修改最终报价截止时间';
+  var cb = document.getElementById('fqConfirmBtn'); if (cb) cb.textContent = '确认修改';
+  var cur = document.getElementById('btFqDeadlineText');
+  var curTxt = cur ? cur.textContent.trim() : '';
+  var info = document.getElementById('fqModalInfo');
+  if (info) info.innerHTML = '当前截止时间 <b>' + (curTxt || '—') + '</b>；修改后立即生效，投标人可见新时间并在截止前修改报价，截止后自动关闭提交入口。' +
+    '<br>如需提前截止，把时间设为已过去的时点即可。';
+  var inp = document.getElementById('fqDeadline');
+  if (inp) {
+    var m = curTxt.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+    inp.value = m ? (m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5]) : '2026-10-28T13:50';
+  }
+  showModal('modalFinalQuote');
 }
 function setEvalStage(stage) {
   _evalStage = (stage === 'biz') ? 'biz' : 'tech';
@@ -19967,6 +20038,19 @@ function dsExportBid() {
 // ===== 7补.208 原型版本更新记录：数据由《原型迭代改动记录（需求文档素材）.md》生成（gen_verlog.py），每次更新原型后重新生成 =====
 /* VERLOG-BEGIN */
 var _VER_LOG = [
+  {
+    "no": "7补.324",
+    "d": "2026-12-11",
+    "t": "最终报价截止时间可修改（发起后随时调整，提前截止即时生效）",
+    "s": "在「公布投标人名单」大屏新增「修改截止时间」：最终报价发起后，工具栏显示该按钮，点开弹出「修改最终报价截止时间」，弹窗回显当前截止时间并预填，确认后立即生效——大屏上的截止时间与投标工具侧的提示时间同步更新，投标人仍可在新截止时间前修改并重新提交；把时间设成已过去的时点即等于提前截止，投标工具按钮立即置灰「最终报价已截止」、提示条转红并拒绝提交。未发起最终报价时按钮不出现；技术标开标阶段仍不允许发起最终报价。"
+  },
+{
+"no": "7补.323",
+"d": "2026-12-11",
+"t": "最终报价支持提前开启；截止前可修改、截止后不可提交",
+"s": "一、发起最终报价（采购人端）：在「公布投标人名单」大屏点「发起最终报价」时，先统计投标文件递交情况——全部投标人均已递交的，可在投标截止前提前开启，弹窗按实际家数提示「全部 N 家投标人均已递交投标文件，可提前开启」，确认后提示「已提前开启最终报价」；仍有未递交的，直接拦截并提示「还有 N 家投标人未递交投标文件（x/y）」，需全部递交后才可提前开启，也可等投标截止后按正常流程开启。二、投标工具最终报价：截止时间前允许投标人反复修改并重新提交，提交记录逐次追加（状态区分「已提交」「已修改」），首次提交后按钮变为「修改并重新提交」；到达截止时间后按钮置灰为「最终报价已截止」、提示条转红，提交与修改一律拦截且日志不再新增。演示时钟与提交记录时间一致（2026-10-28 13:41），截止时间早于该时刻即视为已截止。",
+},
+
 {
 "no": "7补.322",
 "d": "2026-11-25",
@@ -24764,6 +24848,7 @@ function _btFqMarkSkip(src, c) {
 }
 // 按分项排名时的最终报价提交：逐项填写单价，无总价（10-21 去掉首轮限价校验）
 function _btSubmitFqItem(rows, miss) {
+  if (!_btNegoCtx && _btFqOpen && _btFqExpired()) { _toast('最终报价已截止，不可再提交或修改'); _btFqApplyState(); return; }
   var n = 0;
   rows.forEach(function (r) { var i = r.querySelector('input.form-input'); if (i && parseFloat(i.value) > 0) n++; });
   if (!n) { _toast('请至少对一项物资报价'); return; }
@@ -24773,17 +24858,10 @@ function _btSubmitFqItem(rows, miss) {
   if (!warranty) { _toast('请填写质保期'); return; }
   if (miss) { _pageConfirm('共有 ' + miss + ' 项物资未填写单价，视为本轮不报价这些物资。确认提交？', function () { _btSubmitFqItem(rows, 0); }); return; }
   if (_btNegoCtx) { _btNegoSubmitted({ items: n, s: supply, w: warranty }); return; }
-  var log = document.querySelector('#btFinalQuoteLog tbody');
-  if (log) {
-    var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
-    log.innerHTML = '<tr><td style="text-align:center">1</td>' +
-      '<td style="text-align:center">2026-10-28 13:41:20</td>' +
-      '<td style="text-align:center;font-weight:600">分项单价 ' + n + ' 项</td>' +
-      '<td style="text-align:center">' + esc(supply) + '</td>' +
-      '<td style="text-align:center">' + esc(warranty) + '</td>' +
-      '<td style="text-align:center"><span class="tag tag-success">已提交</span></td></tr>';
-  }
-  _toast('最终报价已提交：分项单价 ' + n + ' 项（按分项单价排名，无总价）\n\n招标人将在开标解密后统一公示最终报价。');
+  var was = _btFqSubmitted;
+  _btFqLogAdd('分项单价 ' + n + ' 项', supply, warranty);
+  _toast((was ? '最终报价已修改：' : '最终报价已提交：') + '分项单价 ' + n + ' 项（按分项单价排名，无总价）\n\n' +
+    '截止时间前可再次修改并重新提交，截止后不可提交；最终报价将在开标解密后公示。');
 }
 // 唱标结果（按分项）：报价项数 + 分项单价明细（展开查看）
 var _btRoBidders = [
@@ -29668,7 +29746,7 @@ function switchBtStep(idx) {
 // 投标工具 - 远程开标：子步骤切换（在线签到 / 在线解密 / 确认唱标结果 / 最终报价）
 function btRoSwitch(sub) {
   if (_btNegoCtx && typeof btNegoBack === 'function') btNegoBack(true);
-  if (sub === 'finalquote') _btFqBuildQuote();
+  if (sub === 'finalquote') { _btFqBuildQuote(); if (typeof _btFqApplyState === 'function') _btFqApplyState(); }
   if (sub === 'finalquote' && typeof _btFqAttRender === 'function') _btFqAttRender();   // 7补.158
   if (sub === 'bidread') btRoFilterResult(); // 7补.71 开标结果只展示本单位
   document.querySelectorAll('#bt-content-checkin .bt-ro-panel').forEach(function(p) {
@@ -29735,6 +29813,7 @@ function _btSetFinalQuoteOpen(on, deadline) {
   var go = document.getElementById('btRoGoFqBtn');
   if (go) go.style.display = (on && _btKind !== 'tech') ? '' : 'none';
   if (deadline) { var dl = document.getElementById('btFqDeadlineText'); if (dl) dl.textContent = deadline; }
+  if (on && typeof _btFqApplyState === 'function') _btFqApplyState();
   if (!on) {
     var p = document.getElementById('btRoPanel-finalquote');
     if (p && p.style.display !== 'none') btRoSwitch('checkin');
@@ -29828,8 +29907,60 @@ function btFinalQuoteUpper(v) {
   if (isNaN(n) || n <= 0) { el.textContent = '—'; return; }
   el.textContent = '人民币' + _btNumToCn(n);
 }
-// 投标工具 - 最终报价：提交
+// ===== 7补.323 最终报价截止判断（演示时钟与提交记录一致）与截止前可修改 =====
+var _BT_FQ_NOW = '2026-10-28 13:41:20';   // 演示时钟：与提交记录时间一致
+var _btFqSubmitted = false;               // 本轮是否已提交过（用于「修改并重新提交」与日志状态）
+function _btFqNowMs() { var t = Date.parse(_BT_FQ_NOW.replace(/-/g, '/')); return isNaN(t) ? Date.now() : t; }
+function _btFqDeadlineMs() {
+  var el = document.getElementById('btFqDeadlineText');
+  var txt = el ? el.textContent.trim() : '';
+  var m = txt.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+  if (!m) return NaN;
+  return Date.parse(m[1] + '/' + m[2] + '/' + m[3] + ' ' + m[4] + ':' + m[5]);
+}
+function _btFqExpired() { var d = _btFqDeadlineMs(); return !isNaN(d) && _btFqNowMs() > d; }
+function _btFqApplyState() {
+  var btn = document.getElementById('btFqSubmitBtn');
+  var tip = document.getElementById('btFqSubmitTip');
+  var boxEl = document.getElementById('btFqTip');
+  var box = boxEl ? boxEl.parentElement : null;
+  var gone = !_btNegoCtx && _btFqOpen && _btFqExpired();
+  if (btn) {
+    btn.disabled = gone;
+    btn.style.opacity = gone ? '0.6' : '';
+    btn.style.cursor = gone ? 'not-allowed' : '';
+    btn.textContent = gone ? '最终报价已截止' : (_btFqSubmitted ? '修改并重新提交' : '提交最终报价');
+  }
+  if (box) {
+    box.style.background = gone ? '#fdecea' : '#fff3cd';
+    box.style.borderColor = gone ? '#f3b0ab' : '#ffc107';
+    box.style.color = gone ? '#8a1c14' : '#856404';
+  }
+  if (tip) tip.textContent = gone
+    ? '最终报价已截止，不可再提交或修改；如需调整请联系招标人。'
+    : (_btFqSubmitted ? '已提交一次，截止时间前可修改并重新提交；截止后不可提交或修改。' : '截止时间前可修改并重新提交；截止后不可提交或修改。最终报价将在开标解密后公示。');
+}
+function _btFqLogAdd(mainText, supply, warranty) {
+  var log = document.querySelector('#btFinalQuoteLog tbody');
+  if (!log) return;
+  if (log.rows.length === 1 && log.rows[0].cells.length === 1) log.innerHTML = '';
+  var no = log.rows.length + 1;
+  var st = _btFqSubmitted ? '已修改' : '已提交';
+  var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td style="text-align:center">' + no + '</td>' +
+    '<td style="text-align:center">' + _BT_FQ_NOW.slice(0, 16) + '</td>' +
+    '<td style="text-align:center;font-weight:600">' + esc(mainText) + '</td>' +
+    '<td style="text-align:center">' + esc(supply) + '</td>' +
+    '<td style="text-align:center">' + esc(warranty) + '</td>' +
+    '<td style="text-align:center"><span class="tag tag-success">' + st + '</span></td>';
+  log.appendChild(tr);
+  _btFqSubmitted = true;
+  _btFqApplyState();
+}
+// 投标工具 - 最终报价：提交（截止前可修改并重新提交）
 function submitBtFinalQuote() {
+  if (!_btNegoCtx && _btFqOpen && _btFqExpired()) { _toast('最终报价已截止，不可再提交或修改'); _btFqApplyState(); return; }
   _btFqBuildQuote();
   // 分项报价表：每一项须填写含税单价
   var rows = document.querySelectorAll('#btFqQuoteTbody tr.btq-row');
@@ -29850,17 +29981,10 @@ function submitBtFinalQuote() {
   if (!warranty) { _toast('请填写质保期'); return; }
   if (_btNegoCtx) { _btNegoSubmitted({ amt: n, s: supply, w: warranty }); return; }
   var fmt = n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  var log = document.querySelector('#btFinalQuoteLog tbody');
-  if (log) {
-    var esc = function(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
-    log.innerHTML = '<tr><td style="text-align:center">1</td>' +
-      '<td style="text-align:center">2026-10-28 13:41:20</td>' +
-      '<td style="text-align:center;font-weight:600">' + fmt + '</td>' +
-      '<td style="text-align:center">' + esc(supply) + '</td>' +
-      '<td style="text-align:center">' + esc(warranty) + '</td>' +
-      '<td style="text-align:center"><span class="tag tag-success">已提交</span></td></tr>';
-  }
-  _toast('最终报价已提交：' + fmt + ' 元（' + _btNumToCn(n) + '）\n\n招标人将在开标解密后统一公示最终报价。');
+  var was = _btFqSubmitted;
+  _btFqLogAdd(fmt, supply, warranty);
+  _toast((was ? '最终报价已修改：' : '最终报价已提交：') + fmt + ' 元（' + _btNumToCn(n) + '）\n\n' +
+    '截止时间前可再次修改并重新提交，截止后不可提交；最终报价将在开标解密后公示。');
 }
 // 投标工具 - 解密操作（在线解密表格行内「解密」）
 function doBtDecrypt(btn) {
@@ -31896,6 +32020,7 @@ window.alert = function (msg) { _toast(msg); };
             <button class="et-sing-node" data-ev="price" style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="showBidderSing()">唱标</button>
             <button style="height:26px;font-size:11px;padding:0 12px;background:#eaf6ee;border:1px solid #52c41a;border-radius:3px;color:#2f7a1a;font-weight:600;cursor:pointer" onclick="openFeishuMeeting()">开标大厅</button>
             <button id="etFinalQuoteBtnBig" style="height:26px;font-size:11px;padding:0 12px;background:#eaf3fb;border:1px solid #3b82c4;border-radius:3px;color:#2c6fa8;font-weight:600;cursor:pointer" onclick="openFinalQuoteModal()">发起最终报价</button>
+            <button id="etFinalQuoteEditBtn" style="display:none;height:26px;font-size:11px;padding:0 12px;background:#fff8ec;border:1px solid #e6a23c;border-radius:3px;color:#b26a00;font-weight:600;cursor:pointer" onclick="editFinalQuoteDeadline()">修改截止时间</button>
             <button style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="_toast('短信通知已发送（演示）')">短信通知</button>
             <button style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="_toast('已刷新（演示）')">刷新</button>
             <button style="height:26px;font-size:11px;padding:0 14px;background:#3b82c4;border:1px solid #3b82c4;border-radius:3px;color:#fff;cursor:pointer" onclick="showBidderDecrypt()">提交</button>
