@@ -7157,6 +7157,54 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
         </div>
       </div>
 
+
+      <!-- ===== 7补.330 报价设置：报价形态 / 外币汇率 / 阶梯报价 ===== -->
+      <div class="section-title" style="padding-left:10px;border-left:3px solid var(--accent)">报价设置</div>
+      <div style="background:var(--white);padding:14px 16px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:16px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-bottom:12px">
+          <div class="form-item"><span class="form-label required" style="min-width:130px;text-align:right">报价形态:</span>
+            <select class="form-select" id="qcMode" style="flex:1" onchange="qcModeToggle()"><option value="amount">金额报价</option><option value="rate">费率报价（只比费率）</option></select>
+          </div>
+          <div class="form-item" id="qcRateUnitWrap" style="display:none"><span class="form-label" style="min-width:130px;text-align:right">费率单位:</span>
+            <select class="form-select" id="qcRateUnit" style="flex:1"><option>%</option><option>‰</option></select>
+          </div>
+          <div class="form-item"><span class="form-label" style="min-width:130px;text-align:right">允许外币报价:</span>
+            <select class="form-select" id="qcFx" style="flex:1" onchange="qcFxToggle()"><option value="0">否</option><option value="1">是（分项可选币种）</option></select>
+          </div>
+        </div>
+        <div id="qcFxWrap" style="display:none;background:#f7fbff;border:1px dashed #bfd9f2;border-radius:4px;padding:10px 12px;margin-bottom:12px">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px">汇率由采购人填写，按分项所选币种折算成人民币评审；开标时锁定该汇率。</div>
+          <table class="data-table" style="font-size:12px"><thead><tr><th style="width:120px">币种</th><th style="width:160px">汇率（1 外币 = ? 人民币）</th><th>说明</th></tr></thead>
+            <tbody id="qcRateBody">
+              <tr><td style="text-align:center">USD</td><td style="text-align:center"><input class="form-input" id="qcRateUSD" type="number" step="0.0001" style="width:120px;text-align:right" value="7.1200"></td><td>美元，默认 7.1200</td></tr>
+              <tr><td style="text-align:center">EUR</td><td style="text-align:center"><input class="form-input" id="qcRateEUR" type="number" step="0.0001" style="width:120px;text-align:right" value="7.7800"></td><td>欧元，默认 7.7800</td></tr>
+              <tr><td style="text-align:center">HKD</td><td style="text-align:center"><input class="form-input" id="qcRateHKD" type="number" step="0.0001" style="width:120px;text-align:right" value="0.9100"></td><td>港币，默认 0.9100</td></tr>
+            </tbody></table>
+        </div>
+        <div style="font-size:13px;font-weight:600;margin:6px 0 8px">阶梯报价（按数量分段，采购人设置）</div>
+        <table class="data-table" style="font-size:12px" id="qcTierTable">
+          <thead><tr><th style="width:150px">分项</th><th style="width:90px">是否阶梯</th><th>第 1 段（起-止）</th><th>第 2 段（起-止）</th><th>第 3 段（起-止）</th></tr></thead>
+          <tbody>
+            <tr><td>FX-01 施工总价</td><td style="text-align:center"><input type="checkbox" class="qc-tier-on" data-code="FX-01" checked></td>
+              <td><input class="form-input qc-tier" data-code="FX-01" data-seg="0" placeholder="1-100" value="1-100" style="width:110px"></td>
+              <td><input class="form-input qc-tier" data-code="FX-01" data-seg="1" placeholder="101-500" value="101-500" style="width:110px"></td>
+              <td><input class="form-input qc-tier" data-code="FX-01" data-seg="2" placeholder="501-9999" value="501-1000" style="width:110px"></td></tr>
+            <tr><td>FX-02 安全文明施工费</td><td style="text-align:center"><input type="checkbox" class="qc-tier-on" data-code="FX-02"></td>
+              <td><input class="form-input qc-tier" data-code="FX-02" data-seg="0" placeholder="1-50" style="width:110px"></td>
+              <td><input class="form-input qc-tier" data-code="FX-02" data-seg="1" placeholder="51-200" style="width:110px"></td>
+              <td><input class="form-input qc-tier" data-code="FX-02" data-seg="2" placeholder="201-9999" style="width:110px"></td></tr>
+            <tr><td>WL-2026-00158 离心泵</td><td style="text-align:center"><input type="checkbox" class="qc-tier-on" data-code="WL-2026-00158"></td>
+              <td><input class="form-input qc-tier" data-code="WL-2026-00158" data-seg="0" placeholder="1-10" style="width:110px"></td>
+              <td><input class="form-input qc-tier" data-code="WL-2026-00158" data-seg="1" placeholder="11-50" style="width:110px"></td>
+              <td><input class="form-input qc-tier" data-code="WL-2026-00158" data-seg="2" placeholder="51-999" style="width:110px"></td></tr>
+          </tbody></table>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:10px">
+          <button class="btn btn-primary btn-sm" onclick="qcSave()">保存报价设置</button>
+          <span style="font-size:12px;color:var(--text-secondary)">保存后投标工具的分项报价表按此展现；金额报价与阶梯报价可并存，费率报价时不填金额。</span>
+          <span id="qcSavedTip" style="font-size:12px;color:var(--success);margin-left:auto"></span>
+        </div>
+      </div>
+
       <!-- 7补.149 开标项设置去掉，改为进入招标文件制作工具设置（商务标流程）；原区块包为 bqOpenItemSection 隐藏保留，工具内移入使用 -->
       <div class="section-title" style="padding-left:10px;border-left:3px solid var(--accent)">开标项设置</div>
       <div style="background:var(--white);padding:14px 16px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -20390,7 +20438,8 @@ function dsExportBid() {
 /* VERLOG-BEGIN */
 var _VER_LOG = [
   
-  {
+      { no: "7补.330", d: "2026-12-11", t: "商务标发布新增报价设置：阶梯报价（按数量分段）、费率报价（只比费率）、分项多币种与汇率", s: "一、商务标发布：新增「报价设置」区块——报价形态（金额/费率，费率可选 %/‰）、允许外币（是/否，USD/EUR/HKD 汇率由采购人填写，默认 7.12/7.78/0.91）、阶梯报价（按分项勾选并设置 1–3 段数量区间），保存后写入报价配置。二、投标工具分项报价表：启用了阶梯的分项，单价列改为「按阶梯报价」，弹窗按段填写含税单价、系统按段数量合计出阶梯合计并回填该行，行总价、合计、投标总报价同步；允许外币时分项可选币种，合计下方新增「折算人民币合计」（按采购人汇率折算）；费率报价时单价列改为费率输入、总价列显示「—（按费率评审）」，只比费率不比金额。三、演示数据：FX-01 施工总价默认启用 3 段（1-100 / 101-500 / 501-1000），汇率 USD 7.12。" },
+{
     "no": "7补.329",
     "d": "2026-12-11",
     "t": "议价截止时间可延长；全部提交可提前结束（未提交须填理由）；记录原截止与实际截止",
@@ -29161,6 +29210,7 @@ function _afterEnterProject() {
 function showProjPage(pageId) {
   _showProjPageCore(pageId);
   if (typeof _techSealApply === 'function') _techSealApply();
+  if (pageId === 'proj-bid-quote' && typeof qcInit === 'function') setTimeout(qcInit, 0);   // 7补.330
   if (pageId === 'proj-issue') _invApplyIssueAudit();   // 7补.124 邀请类项目审核列（先于有效家数统计）
   if (pageId === 'proj-invite') _inviteSendGate(_inviteApvPassed());   // 7补.241 邀请函发送按钮按审批状态置灰
   if ((pageId === 'proj-issue' || pageId === 'proj-bid-quote') && typeof _vcRender === 'function') _vcRender();
@@ -30130,6 +30180,7 @@ function btRoSwitch(sub) {
   if (_btNegoCtx && typeof btNegoBack === 'function') btNegoBack(true);
   if (sub === 'finalquote') { _btFqBuildQuote(); if (typeof _btFqApplyState === 'function') _btFqApplyState(); }
   if (sub === 'finalquote' && typeof _btFqAttRender === 'function') _btFqAttRender();   // 7补.158
+  if (sub === 'finalquote' && typeof _qcAugmentQuote === 'function') _qcAugmentQuote();   // 7补.330
   if (sub === 'bidread') btRoFilterResult(); // 7补.71 开标结果只展示本单位
   document.querySelectorAll('#bt-content-checkin .bt-ro-panel').forEach(function(p) {
     p.style.display = (p.id === 'btRoPanel-' + sub) ? (sub === 'checkin' ? 'flex' : '') : 'none';
@@ -33991,5 +34042,272 @@ _modBtnState();
 
 
 <script>document.addEventListener("DOMContentLoaded", function () { try { _etNegoRender(); _btNegoRender(); } catch (e) { } });</script>
+
+<div class="modal-overlay" id="modalQcTier" style="z-index:11000">
+  <div class="modal" style="width:620px">
+    <div class="modal-header"><h3 id="qcTierTitle">阶梯报价</h3><div class="modal-close" onclick="hideModal('modalQcTier')">×</div></div>
+    <div class="modal-body" style="padding:18px 22px">
+      <div class="info-box" style="margin-bottom:12px;font-size:12px">按数量分段填写含税单价，系统按各段数量合计出阶梯合计，作为该分项的报价。</div>
+      <table class="data-table" style="font-size:12px">
+        <thead><tr><th style="width:60px">段</th><th style="width:140px">数量区间</th><th style="width:90px">段数量</th><th>含税单价（元）</th></tr></thead>
+        <tbody id="qcTierBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer"><button class="btn btn-default" onclick="hideModal('modalQcTier')">取 消</button><button class="btn btn-primary" onclick="qcTierConfirm()">确认阶梯报价</button></div>
+  </div>
+</div>
+<script>
+// ================= 7补.330 报价设置：阶梯 / 费率 / 分项多币种 =================
+var _QCFG = {
+  mode: 'amount',            // amount | rate
+  rateUnit: '%',
+  fx: false,
+  rates: { CNY: 1, USD: 7.12, EUR: 7.78, HKD: 0.91 },
+  tiers: { 'FX-01': [[1, 100], [101, 500], [501, 1000]] }
+};
+
+function qcModeToggle() {
+  var m = document.getElementById('qcMode');
+  if (!m) return;
+  var isRate = m.value === 'rate';
+  var w = document.getElementById('qcRateUnitWrap');
+  if (w) w.style.display = isRate ? '' : 'none';
+}
+function qcFxToggle() {
+  var f = document.getElementById('qcFx');
+  if (!f) return;
+  var w = document.getElementById('qcFxWrap');
+  if (w) w.style.display = f.value === '1' ? '' : 'none';
+}
+function qcSegParse(v) {
+  var m = String(v || '').match(/^\s*(\d+)\s*[-~－]\s*(\d+)\s*$/);
+  if (!m) return null;
+  var lo = parseInt(m[1], 10), hi = parseInt(m[2], 10);
+  if (!(lo > 0) || !(hi >= lo)) return null;
+  return [lo, hi];
+}
+function qcSave() {
+  var m = document.getElementById('qcMode');
+  var f = document.getElementById('qcFx');
+  var ru = document.getElementById('qcRateUnit');
+  if (m) _QCFG.mode = m.value;
+  if (f) _QCFG.fx = f.value === '1';
+  if (ru) _QCFG.rateUnit = ru.value;
+  ['USD', 'EUR', 'HKD'].forEach(function (c) {
+    var el = document.getElementById('qcRate' + c);
+    if (el) _QCFG.rates[c] = parseFloat(el.value) || _QCFG.rates[c];
+  });
+  var tiers = {};
+  document.querySelectorAll('.qc-tier-on').forEach(function (ck) {
+    if (!ck.checked) return;
+    var code = ck.getAttribute('data-code');
+    var segs = [];
+    document.querySelectorAll('.qc-tier[data-code="' + code + '"]').forEach(function (inp) {
+      var seg = qcSegParse(inp.value);
+      if (seg) segs.push(seg);
+    });
+    if (segs.length) tiers[code] = segs;
+  });
+  _QCFG.tiers = tiers;
+  var tip = document.getElementById('qcSavedTip');
+  if (tip) { tip.textContent = '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }); }
+  _toast('报价设置已保存：' + (_QCFG.mode === 'rate' ? '费率报价（' + _QCFG.rateUnit + '）' : '金额报价')
+    + (_QCFG.fx ? '，允许分项多币种' : '')
+    + (Object.keys(tiers).length ? '，' + Object.keys(tiers).length + ' 个分项启用阶梯' : '，无阶梯分项'));
+  if (typeof _qcAugmentQuote === 'function') _qcAugmentQuote();
+}
+function qcInit() {
+  var m = document.getElementById('qcMode');
+  if (!m) return;
+  m.value = _QCFG.mode;
+  var f = document.getElementById('qcFx');
+  if (f) f.value = _QCFG.fx ? '1' : '0';
+  var ru = document.getElementById('qcRateUnit');
+  if (ru) ru.value = _QCFG.rateUnit;
+  ['USD', 'EUR', 'HKD'].forEach(function (c) {
+    var el = document.getElementById('qcRate' + c);
+    if (el) el.value = (_QCFG.rates[c] || 0).toFixed(4);
+  });
+  document.querySelectorAll('.qc-tier-on').forEach(function (ck) {
+    ck.checked = !!_QCFG.tiers[ck.getAttribute('data-code')];
+  });
+  qcModeToggle(); qcFxToggle();
+}
+
+// ---- 投标工具：分项报价表增强 ----
+var _QC_TIER_CTX = { row: null, segs: [] };
+
+function _qcRowCode(tr) {
+  var c = tr.cells[1] ? tr.cells[1].textContent.trim() : '';
+  return c;
+}
+function _qcAugmentQuote() {
+  var tb = document.getElementById('btFqQuoteTbody') || document.getElementById('btQuoteTbody');
+  if (!tb) return;
+  Array.prototype.forEach.call(tb.querySelectorAll('tr.btq-row'), function (tr) {
+    var code = _qcRowCode(tr);
+    var priceCell = tr.cells[6];
+    if (!priceCell) return;
+    // 阶梯
+    var tseg = _QCFG.tiers[code];
+    if (tseg && tseg.length) {
+      if (!priceCell.querySelector('.qc-tier-btn')) {
+        priceCell.innerHTML = '<button type="button" class="btn btn-default btn-sm qc-tier-btn" style="white-space:nowrap">按阶梯报价</button>'
+          + '<input class="form-input qc-tier-avg" type="hidden" oninput="calcQuoteRow(this)">'
+          + '<div class="qc-tier-sum" style="font-size:11px;color:var(--text-secondary);margin-top:2px">' + tseg.length + ' 段</div>';
+        priceCell.querySelector('.qc-tier-btn').onclick = function () { qcOpenTier(tr, code); };
+      }
+      var sum = priceCell.querySelector('.qc-tier-sum');
+      if (sum) sum.textContent = tseg.length + ' 段（' + tseg.map(function (s) { return s[0] + '-' + s[1]; }).join(' / ') + '）';
+      if (sum) sum.style.fontSize = '11px';
+    }
+    // 币种
+    if (_QCFG.fx && !tr.querySelector('.qc-cur-sel')) {
+      var sel = document.createElement('select');
+      sel.className = 'qc-cur-sel';
+      sel.style.cssText = 'width:82px;margin-bottom:2px;font-size:11px;padding:1px 2px;border:1px solid var(--border);border-radius:3px;background:#fff';
+      sel.innerHTML = '<option>CNY</option><option>USD</option><option>EUR</option><option>HKD</option>';
+      sel.onchange = function () { _qcRecalc(tr); };
+      priceCell.insertBefore(sel, priceCell.firstChild);
+    }
+    if (!_QCFG.fx) {
+      var old = tr.querySelector('.qc-cur-sel');
+      if (old) old.parentNode.removeChild(old);
+    }
+    // 费率报价：只比费率，不折算金额
+    var rateTag = tr.querySelector('.qc-rate-tag');
+    if (_QCFG.mode === 'rate') {
+      if (!rateTag) {
+        rateTag = document.createElement('div');
+        rateTag.className = 'qc-rate-tag';
+        rateTag.style.cssText = 'font-size:10px;color:#1a73e8;margin-top:2px';
+        priceCell.appendChild(rateTag);
+      }
+      rateTag.textContent = '费率（' + _QCFG.rateUnit + '），只比费率不比金额';
+      var amtInp = priceCell.querySelector('input');
+      if (amtInp) amtInp.placeholder = '费率 ' + _QCFG.rateUnit;
+      var tcell = tr.cells[8];
+      if (tcell) tcell.innerHTML = '<span style="color:#909399">—（按费率评审）</span>';
+    } else if (rateTag) {
+      rateTag.parentNode.removeChild(rateTag);
+    }
+    _qcRecalc(tr);
+  });
+  _qcSyncTotals();
+}
+function _qcRecalc(tr) {
+  if (!tr) return;
+  var sel = tr.querySelector('.qc-cur-sel');
+  var cur = sel ? sel.value : 'CNY';
+  tr.setAttribute('data-cur', cur);
+  var rate = _QCFG.rates[cur] || 1;
+  var totalCell = tr.cells[8];
+  if (totalCell) {
+    var note = tr.querySelector('.qc-cny-note');
+    if (note) note.parentNode.removeChild(note);
+    var v = parseFloat(String(totalCell.textContent || '').replace(/[^\d.\-]/g, ''));
+    if (cur !== 'CNY' && !isNaN(v) && v > 0) {
+      note = document.createElement('div');
+      note.className = 'qc-cny-note';
+      note.style.cssText = 'font-size:10px;color:#c26a00;margin-top:2px';
+      note.textContent = '≈ ¥' + (v * rate).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      totalCell.appendChild(note);
+    }
+  }
+}
+function _qcSyncTotals() {
+  var tb = document.getElementById('btFqQuoteTbody');
+  if (!tb) return;
+  var sum = 0, anyFx = false;
+  Array.prototype.forEach.call(tb.querySelectorAll('tr.btq-row'), function (tr) {
+    var cell = tr.cells[8];
+    if (!cell) return;
+    var nd = cell.querySelector('.qc-cny-note');
+    if (nd) nd.parentNode.removeChild(nd);
+    var v = parseFloat(String(cell.textContent || '').replace(/[^\d.\-]/g, ''));
+    if (isNaN(v)) v = 0;
+    var cur = tr.getAttribute('data-cur') || 'CNY';
+    if (cur !== 'CNY') anyFx = true;
+    sum += v * (_QCFG.rates[cur] || 1);
+  });
+  var box = document.getElementById('qcCnyTotalRow');
+  if (!box) {
+    var totalRow = null;
+    Array.prototype.forEach.call(tb.rows, function (r) {
+      if (!totalRow && r.textContent.replace(/\s/g, '').indexOf('合计') === 0) totalRow = r;
+    });
+    box = document.createElement('tr');
+    box.id = 'qcCnyTotalRow';
+    box.innerHTML = '<td colspan="6" style="text-align:right;font-size:12px;color:var(--text-secondary)">折算人民币合计</td><td style="text-align:right;font-size:13px;font-weight:600;color:#c26a00" id="qcCnyTotal">—</td><td colspan="3"></td>';
+    if (totalRow) totalRow.parentNode.insertBefore(box, totalRow.nextSibling);
+    else tb.appendChild(box);
+  }
+  box.style.display = anyFx ? '' : 'none';
+  var cell = document.getElementById('qcCnyTotal');
+  if (cell) cell.textContent = '¥' + sum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ---- 阶梯报价弹窗 ----
+function qcOpenTier(tr, code) {
+  try { _qcOpenTierCore(tr, code); } catch (e) { _toast('阶梯弹窗失败：' + e.message); }
+}
+function _qcOpenTierCore(tr, code) {
+  _QC_TIER_CTX.row = tr;
+  var segs = _QCFG.tiers[code] || [];
+  _QC_TIER_CTX.segs = segs;
+  var m = document.getElementById('modalQcTier');
+  if (!m) return;
+  document.getElementById('qcTierTitle').textContent = '阶梯报价 · ' + code;
+  var rows = segs.map(function (s, i) {
+    return '<tr><td style="text-align:center">' + (i + 1) + '</td><td style="text-align:center">' + s[0] + ' - ' + s[1] + '</td>'
+      + '<td style="text-align:center">' + (s[1] - s[0] + 1) + '</td>'
+      + '<td><input class="form-input qc-seg-price" data-i="' + i + '" type="number" step="0.01" style="width:120px;text-align:right" placeholder="含税单价" oninput="qcTierCalc()"></td></tr>';
+  }).join('');
+  document.getElementById('qcTierBody').innerHTML = rows
+    + '<tr><td colspan="3" style="text-align:right;font-weight:600">阶梯合计（含税）</td><td style="text-align:right;font-weight:600" id="qcTierTotal">—</td></tr>';
+  showModal('modalQcTier');
+}
+function qcTierCalc() {
+  var segs = _QC_TIER_CTX.segs || [];
+  var sum = 0, ok = true;
+  document.querySelectorAll('.qc-seg-price').forEach(function (inp) {
+    var i = parseInt(inp.getAttribute('data-i'), 10);
+    var p = parseFloat(inp.value);
+    if (isNaN(p) || p <= 0) { ok = false; return; }
+    sum += p * (segs[i][1] - segs[i][0] + 1);
+  });
+  var el = document.getElementById('qcTierTotal');
+  if (el) el.textContent = ok ? sum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+  return ok ? sum : null;
+}
+function qcTierConfirm() {
+  var sum = qcTierCalc();
+  if (!sum) { _toast('请填写每一段的含税单价'); return; }
+  var tr = _QC_TIER_CTX.row;
+  if (!tr) return;
+  var priceCell = tr.cells[6];
+  var avg = sum;   // 行数量按 1 处理，单价即阶梯合计
+  var inv = priceCell.querySelector('.qc-tier-avg');
+  if (inv) {
+    inv.value = avg.toFixed(2);
+    if (typeof calcQuoteRow === 'function') { try { calcQuoteRow(inv); } catch (e) {} }
+    if (inv.oninput) { try { inv.oninput({ target: inv }); } catch (e) {} }
+  }
+  var sumEl = priceCell.querySelector('.qc-tier-sum');
+  if (sumEl) sumEl.textContent = '阶梯合计 ¥' + sum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  hideModal('modalQcTier');
+  _toast('已按阶梯报价：合计 ¥' + sum.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  _qcRecalc(tr); _qcSyncTotals();
+}
+
+document.addEventListener('input', function (e) {
+  if (!e.target) return;
+  var tr = e.target.closest ? e.target.closest('#btFqQuoteTbody tr.btq-row') : null;
+  if (!tr) return;
+  var cell = tr.cells[8];
+  if (cell) cell.removeAttribute('data-raw');
+  setTimeout(function () { _qcAugmentQuote(); }, 0);
+});
+</script>
 </body>
 </html>
