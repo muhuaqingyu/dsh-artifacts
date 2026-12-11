@@ -16063,11 +16063,48 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
         <span class="form-label required" style="min-width:96px;text-align:right;line-height:22px">未提交理由:</span>
         <textarea class="form-input" id="fqNextReason" rows="3" style="flex:1;resize:vertical" placeholder="请说明未全部提交最终报价的原因（必填），将随本次提交留痕"></textarea>
       </div>
-      <div id="fqNextLogWrap" style="margin-top:14px"></div>
+      <div style="margin-top:12px;font-size:11.5px;color:#909399">提交记录统一在工具栏【最终报价记录】中查看。</div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-default btn-sm" onclick="hideModal('modalFqSubmitNext')">取消</button>
       <button class="btn btn-primary btn-sm" onclick="confirmFqSubmitNext()">确认提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- 最终报价记录：截止时间调整 + 提前结束提交（7补.328） -->
+<div class="modal-overlay" id="modalFqRecords" style="z-index:10300">
+  <div class="modal" style="width:760px">
+    <div class="modal-header">
+      <h3>最终报价记录</h3>
+      <span class="modal-close" onclick="hideModal('modalFqRecords')">x</span>
+    </div>
+    <div class="modal-body" style="padding:20px;max-height:70vh;overflow:auto">
+      <div style="font-size:13px;font-weight:700;color:#303133;margin-bottom:8px">一、截止时间调整记录</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+        <thead><tr style="background:#f5f7fa;color:#303133">
+          <th style="border:1px solid #e8eaed;padding:6px;width:44px">序号</th>
+          <th style="border:1px solid #e8eaed;padding:6px">原截止时间</th>
+          <th style="border:1px solid #e8eaed;padding:6px">修改后时间</th>
+          <th style="border:1px solid #e8eaed;padding:6px;width:130px">修改人</th>
+          <th style="border:1px solid #e8eaed;padding:6px;width:130px">修改时间</th>
+        </tr></thead>
+        <tbody id="fqRecDlBody"></tbody>
+      </table>
+      <div style="font-size:13px;font-weight:700;color:#303133;margin:18px 0 8px">二、提前结束提交记录</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+        <thead><tr style="background:#f5f7fa;color:#303133">
+          <th style="border:1px solid #e8eaed;padding:6px;width:44px">序号</th>
+          <th style="border:1px solid #e8eaed;padding:6px;width:130px">提交时间</th>
+          <th style="border:1px solid #e8eaed;padding:6px;width:130px">提交人</th>
+          <th style="border:1px solid #e8eaed;padding:6px;width:80px">未提交</th>
+          <th style="border:1px solid #e8eaed;padding:6px">理由</th>
+        </tr></thead>
+        <tbody id="fqRecNextBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default btn-sm" onclick="hideModal('modalFqRecords')">关闭</button>
     </div>
   </div>
 </div>
@@ -16089,19 +16126,7 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
         <span class="form-label" style="min-width:150px;text-align:right;line-height:22px">最终报价提交情况:</span>
         <div id="fqSubSummary" style="flex:1;font-size:12px;line-height:1.8;color:#606266"></div>
       </div>
-      <div style="margin-top:14px">
-        <div style="font-size:12.5px;font-weight:600;color:#303133;margin-bottom:6px">截止时间修改记录</div>
-        <table id="fqLogTable" style="width:100%;border-collapse:collapse;font-size:11.5px">
-          <thead><tr style="background:#f5f7fa;color:#303133">
-            <th style="border:1px solid #e8eaed;padding:6px;width:44px">序号</th>
-            <th style="border:1px solid #e8eaed;padding:6px">原截止时间</th>
-            <th style="border:1px solid #e8eaed;padding:6px">修改后时间</th>
-            <th style="border:1px solid #e8eaed;padding:6px;width:120px">修改人</th>
-            <th style="border:1px solid #e8eaed;padding:6px;width:120px">修改时间</th>
-          </tr></thead>
-          <tbody id="fqLogBody"></tbody>
-        </table>
-      </div>
+      <div style="margin-top:12px;font-size:11.5px;color:#909399">修改记录统一在工具栏【最终报价记录】中查看。</div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-default btn-sm" onclick="hideModal('modalFinalQuote')">取消</button>
@@ -18351,7 +18376,7 @@ function _fqRenderSubSummary() {
 }
 function _fqRenderLogs() {
   var tb = document.getElementById('fqLogBody');
-  if (!tb) return;
+  if (!tb) return;   // 记录已迁至【最终报价记录】
   var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
   tb.innerHTML = _FQ_DL_LOGS.length ? _FQ_DL_LOGS.map(function (r, i) {
     return '<tr>' +
@@ -18387,7 +18412,7 @@ function bbSubmitToNext() {
 }
 function _fqRenderNextLogs() {
   var box = document.getElementById('fqNextLogWrap');
-  if (!box) return;
+  if (!box) return;   // 记录已迁至【最终报价记录】
   if (!_FQ_NEXT_LOGS.length) { box.innerHTML = ''; return; }
   var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
   box.innerHTML = '<div style="font-size:12.5px;font-weight:600;color:#303133;margin-bottom:6px">历史提交记录</div>' +
@@ -18417,6 +18442,34 @@ function confirmFqSubmitNext() {
   hideModal('modalFqSubmitNext');
   _toast('已记录未提交理由（' + Math.max(0, st.total - st.submitted) + ' 家未提交），继续提交到下一步。');
   showBidderDecrypt();
+}
+// 7补.328 最终报价记录：集中展示截止时间调整与提前结束提交
+function openFqRecords() {
+  _fqRenderRecords();
+  showModal('modalFqRecords');
+}
+function _fqRenderRecords() {
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+  var dl = document.getElementById('fqRecDlBody');
+  if (dl) {
+    dl.innerHTML = _FQ_DL_LOGS.length ? _FQ_DL_LOGS.map(function (r, i) {
+      return '<tr><td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + (i + 1) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.from) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.to) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.by) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.at) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5" style="border:1px solid #e8eaed;padding:10px;text-align:center;color:#909399">暂无截止时间调整记录</td></tr>';
+  }
+  var nx = document.getElementById('fqRecNextBody');
+  if (nx) {
+    nx.innerHTML = _FQ_NEXT_LOGS.length ? _FQ_NEXT_LOGS.map(function (r, i) {
+      return '<tr><td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + (i + 1) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.at) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + esc(r.by) + '</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px;text-align:center">' + (r.miss || 0) + ' 家</td>' +
+        '<td style="border:1px solid #e8eaed;padding:6px">' + esc(r.reason) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5" style="border:1px solid #e8eaed;padding:10px;text-align:center;color:#909399">暂无提前结束提交记录</td></tr>';
+  }
 }
 function setEvalStage(stage) {
   _evalStage = (stage === 'biz') ? 'biz' : 'tech';
@@ -20187,6 +20240,12 @@ function dsExportBid() {
 // ===== 7补.208 原型版本更新记录：数据由《原型迭代改动记录（需求文档素材）.md》生成（gen_verlog.py），每次更新原型后重新生成 =====
 /* VERLOG-BEGIN */
 var _VER_LOG = [
+  {
+    "no": "7补.328",
+    "d": "2026-12-11",
+    "t": "新增【最终报价记录】按钮，集中查看截止时间调整与提前结束提交留痕",
+    "s": "公布投标人名单大屏工具栏新增【最终报价记录】按钮，集中展示两类留痕：一、截止时间调整记录（原截止时间、修改后时间、修改人、修改时间，按时间倒序）；二、提前结束提交记录（提交时间、提交人、未提交家数、理由）。原来内嵌在「修改最终报价截止时间」和「提交到下一步」弹窗里的记录表移除，改为提示「记录统一在工具栏【最终报价记录】中查看」，避免同一份记录多处出现；无记录时表内显示空态。"
+  },
   {
     "no": "7补.327",
     "d": "2026-12-11",
@@ -32189,6 +32248,7 @@ window.alert = function (msg) { _toast(msg); };
             <button style="height:26px;font-size:11px;padding:0 12px;background:#eaf6ee;border:1px solid #52c41a;border-radius:3px;color:#2f7a1a;font-weight:600;cursor:pointer" onclick="openFeishuMeeting()">开标大厅</button>
             <button id="etFinalQuoteBtnBig" style="height:26px;font-size:11px;padding:0 12px;background:#eaf3fb;border:1px solid #3b82c4;border-radius:3px;color:#2c6fa8;font-weight:600;cursor:pointer" onclick="openFinalQuoteModal()">发起最终报价</button>
             <button id="etFinalQuoteEditBtn" style="display:none;height:26px;font-size:11px;padding:0 12px;background:#fff8ec;border:1px solid #e6a23c;border-radius:3px;color:#b26a00;font-weight:600;cursor:pointer" onclick="editFinalQuoteDeadline()">修改截止时间</button>
+            <button id="etFinalQuoteLogBtn" style="height:26px;font-size:11px;padding:0 12px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="openFqRecords()">最终报价记录</button>
             <button style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="_toast('短信通知已发送（演示）')">短信通知</button>
             <button style="height:26px;font-size:11px;padding:0 10px;background:#fff;border:1px solid #cfd4da;border-radius:3px;color:#444;cursor:pointer" onclick="_toast('已刷新（演示）')">刷新</button>
             <button style="height:26px;font-size:11px;padding:0 14px;background:#3b82c4;border:1px solid #3b82c4;border-radius:3px;color:#fff;cursor:pointer" onclick="bbSubmitToNext()">提交</button>
