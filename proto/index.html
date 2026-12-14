@@ -9564,9 +9564,16 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
                 <tr>
                   <td style="font-weight:600">其他</td>
                   <td>
-                    <label style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-right:20px"><input type="radio" name="changeOpt" value="docFile" checked> 文件变更</label>
-                    <label style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-right:20px"><input type="radio" name="changeOpt" value="docRule"> 评分细则变更</label>
-                    <label style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="radio" name="changeOpt" value="annc"> 变更公告</label>
+                    <div>
+                      <label id="chgDocFileOpt" style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-right:20px"><input type="radio" name="changeOpt" value="docFile" checked> 文件变更</label>
+                      <label style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-right:20px"><input type="radio" name="changeOpt" value="docRule" onchange="_chgRuleScopeShow(1)"> 评分细则变更</label>
+                      <label style="font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="radio" name="changeOpt" value="annc"> 变更公告</label>
+                    </div>
+                    <div id="chgRuleScopeWrap" style="display:none;margin-top:6px;font-size:12px;color:var(--text-secondary)">
+                      变更哪一册：
+                      <label id="chgRuleScopeTech" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:6px;margin-right:14px;color:var(--text)"><input type="radio" name="changeRuleScope" value="tech" checked onchange="_chgRuleScopeShow()"> 技术标评审办法</label>
+                      <label id="chgRuleScopeBiz" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:var(--text)"><input type="radio" name="changeRuleScope" value="biz" onchange="_chgRuleScopeShow()"> 商务标评审办法</label>
+                    </div>
                   </td>
                 </tr>
                 <tr data-del="7补.238" style="display:none"><!-- 7补.238 变更中标人去掉，改为中标人确定 / 中标通知书节点「修改」 -->
@@ -9663,11 +9670,11 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
 
             <!-- 7补.332 评分细则变更：与「评分细则设置」节点同一入口，进制作工具改 -->
             <div id="chgRulePanel" style="display:none">
-              <div class="section-title">变更内容 · 评分细则变更</div>
+              <div class="section-title" id="chgRulePanelTitle">变更内容 · 评分细则变更</div>
               <div style="background:var(--white);padding:16px 18px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:16px">
                 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
                   <button class="btn btn-primary btn-sm" onclick="_chgRuleToolOpen()">进入招标文件制作工具</button>
-                  <span style="font-size:12px;color:var(--text-secondary)">评审办法（各评审步骤分数与权重）在招标文件制作工具中修改，完成后同步至平台。</span>
+                  <span id="chgRuleToolTip" style="font-size:12px;color:var(--text-secondary)">技术标评审办法（评审步骤、分数与权重）在招标文件制作工具的「评标办法设置」中修改，完成后同步至平台。</span>
                   <span id="chgRuleToolState" style="font-size:12px;margin-left:auto;color:var(--text-secondary)">未同步</span>
                 </div>
                 <div style="margin-top:12px;font-size:12px;color:#d46b08;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;padding:8px 14px;line-height:1.8">评分细则变更只允许在投标截止前发起；已开标后如需调整，走重新评审/复议，不在本节点处理。同步后以最新版本为准。</div>
@@ -20454,7 +20461,8 @@ function dsExportBid() {
 /* VERLOG-BEGIN */
 var _VER_LOG = [
   
-                                      { no: "7补.338", d: "2026-12-14", t: "导入文件取值优先级：变更招标文件 > 招标文件节点 > 无技术标取公告", s: "新增统一解析 _ttSourceFile(mode,pid)：变更记录里已上传的变更后招标文件优先（来源标「变更招标文件（变更记录）」），其次取「招标文件/附件/澄清答疑/踏勘」节点上传文件，无技术标项目（物资/议价）取招标公告转成的 PDF；导入文件步骤只展示生效的那一份并给出对应说明。文件变更提交时写入 _chgDocFile 登记。商务标发布→开标项设置→进入招标文件制作工具走同一套解析。" },
+                                          { no: "7补.339", d: "2026-12-14", t: "变更改造：无技术标不支持文件变更；评分细则变更分技术标/商务标", s: "步骤一「其他」行改为「文件变更 / 评分细则变更 / 变更公告」，选评分细则后新增二级「变更哪一册：技术标评审办法 / 商务标评审办法」；无技术标项目（物资、议价、出售）隐藏文件变更并默认评分细则，二级只剩商务标评审办法（默认选中），变更内容标题与工具入口随之切换（技术标进技术标制作工具、商务标进商务标制作工具），第 3 步摘要带（技术标/商务标）。" },
+{ no: "7补.338", d: "2026-12-14", t: "导入文件取值优先级：变更招标文件 > 招标文件节点 > 无技术标取公告", s: "新增统一解析 _ttSourceFile(mode,pid)：变更记录里已上传的变更后招标文件优先（来源标「变更招标文件（变更记录）」），其次取「招标文件/附件/澄清答疑/踏勘」节点上传文件，无技术标项目（物资/议价）取招标公告转成的 PDF；导入文件步骤只展示生效的那一份并给出对应说明。文件变更提交时写入 _chgDocFile 登记。商务标发布→开标项设置→进入招标文件制作工具走同一套解析。" },
 { no: "7补.337", d: "2026-12-14", t: "变更评分细则进入工具：导入文件步骤直接显示已上传内容", s: "从变更评分细则进入招标文件制作工具时，导入文件步骤不再提示「尚未上传」，直接列出招标文件.pdf（上传时间取节点记录），来源标注「招标文件/附件/澄清答疑/踏勘」节点（已上传，变更沿用），并在表下提示「变更评分细则沿用招标文件节点已上传的招标文件，无需重新导入；如需替换文件，请走文件变更」。" },
 { no: "7补.336", d: "2026-12-14", t: "评分细则变更：文件上传后自动回到变更内容；面板去掉变更后招标文件", s: "一、从变更评分细则点「进入招标文件制作工具」时标记来源；在制作工具「上传至平台」确认上传成功后，自动返回变更向导第 2 步（变更内容 · 评分细则变更），同步状态置为「已同步 时间」，并提示「文件已上传至平台，已返回变更内容」。二、评分细则变更面板移除「变更后招标文件」只读行及其说明，只保留制作工具入口、同步状态与发起时点提示。" },
 { no: "7补.335", d: "2026-12-14", t: "招标文件制作工具「上传至平台 · 文件上传」去掉招标文件节点上传校验", s: "原 ttUpload 会先校验「招标文件/附件/澄清答疑/踏勘」节点是否已上传招标文件，未上传则拦截；从变更评分细则进入制作工具时该节点常无上传记录，导致无法上传。现移除该校验，文件上传只保留「至少一个开标项」「评审办法至少一个步骤」两项校验，确认后写入上传时间。" },
@@ -29287,8 +29295,42 @@ function _showProjPageCore(pageId) {
 }
 
 // ===== 变更向导 =====
+// 7补.339 无技术标项目（物资/议价/出售）不支持文件变更，评分细则只允许改商务标评审办法
+var _chgNoTech = false;
+function _chgRuleScope() {
+  var r = document.querySelector('input[name="changeRuleScope"]:checked');
+  return r ? (r.value || 'tech') : 'tech';
+}
+function _chgRuleScopeShow(init) {
+  var opt = _chgOptVal();
+  var wrap = document.getElementById('chgRuleScopeWrap');
+  if (wrap) wrap.style.display = (opt === 'docRule') ? 'block' : 'none';
+  if (opt !== 'docRule') return;
+  var techLabel = document.getElementById('chgRuleScopeTech');
+  if (techLabel) techLabel.style.display = _chgNoTech ? 'none' : 'inline-flex';
+  if (_chgNoTech) {
+    var biz = document.querySelector('input[name="changeRuleScope"][value="biz"]');
+    if (biz && !biz.checked) biz.checked = true;
+  }
+  var scope = _chgRuleScope();
+  var title = document.getElementById('chgRulePanelTitle');
+  if (title) title.textContent = '变更内容 · 评分细则变更（' + (scope === 'biz' ? '商务标评审办法' : '技术标评审办法') + '）';
+  var tip = document.getElementById('chgRuleToolTip');
+  if (tip) tip.textContent = scope === 'biz'
+    ? '商务标评审办法（评审步骤、价格分口径与权重）在招标文件制作工具的「商务标评审办法设置」中修改，完成后同步至平台。'
+    : '技术标评审办法（评审步骤、分数与权重）在招标文件制作工具的「评标办法设置」中修改，完成后同步至平台。';
+}
 function showChangeWizard() {
   _chgRuleSyncTime = '';
+  var _mode = (typeof _lastProjMode === 'string' && _lastProjMode) ? _lastProjMode : 'eng';
+  _chgNoTech = !hasTechBid(_mode);
+  var docFileOpt = document.getElementById('chgDocFileOpt');
+  if (docFileOpt) docFileOpt.style.display = _chgNoTech ? 'none' : 'inline-flex';
+  var docFileRadio = document.querySelector('input[name="changeOpt"][value="docFile"]');
+  var docRuleRadio = document.querySelector('input[name="changeOpt"][value="docRule"]');
+  if (_chgNoTech && docRuleRadio) docRuleRadio.checked = true;
+  else if (docFileRadio) docFileRadio.checked = true;
+  _chgRuleScopeShow(1);
   var _rts = document.getElementById('chgRuleToolState'); if (_rts) { _rts.textContent = '未同步'; _rts.style.color = 'var(--text-secondary)'; }
   document.getElementById('changeListView').style.display = 'none';
   document.getElementById('changeWizardView').style.display = '';
@@ -29614,7 +29656,7 @@ function _chgTenderDocSubmit() {
   var _opt = _chgOptVal();
   if (_opt === 'docFile' && file && file !== '未上传') { _chgDocFile[_lastProjId] = { n: file, t: '2026-10-25 12:13' }; }
   var _desc = _opt === 'docRule'
-    ? '评分细则变更：已在招标文件制作工具中修改并同步' + (_chgRuleSyncTime ? '（' + _chgRuleSyncTime + '）' : '')
+    ? '评分细则变更（' + (_chgRuleScope() === 'biz' ? '商务标' : '技术标') + '）：已在招标文件制作工具中修改并同步' + (_chgRuleSyncTime ? '（' + _chgRuleSyncTime + '）' : '')
     : '变更后招标文件：' + file;
   var now = new Date(), p = function (n) { return n < 10 ? '0' + n : '' + n; };
   var ts = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()) + ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
@@ -29662,13 +29704,17 @@ function _chgApplyWinnerPanel() {
 var _chgRuleSyncTime = '', _chgFromRuleTool = false;
 function _chgRuleToolOpen() {
   _chgFromRuleTool = true;
+  var _scope = _chgRuleScope();
   try {
-    if (typeof ttOpenFromProj === 'function') ttOpenFromProj();
+    if (_scope === 'biz') { if (typeof ttOpenFromBiz === 'function') ttOpenFromBiz(); }
+    else if (typeof ttOpenFromProj === 'function') ttOpenFromProj();
   } catch (e) {}
   _chgRuleSyncTime = _chgNow();
   var el = document.getElementById('chgRuleToolState');
   if (el) { el.textContent = '已同步 ' + _chgRuleSyncTime; el.style.color = 'var(--success)'; }
-  _toast('已打开招标文件制作工具，请在「评标办法设置」中修改并同步；演示环境视为同步完成');
+  _toast(_scope === 'biz'
+    ? '已打开招标文件制作工具，请在「商务标评审办法设置」中修改并同步；演示环境视为同步完成'
+    : '已打开招标文件制作工具，请在「评标办法设置」中修改并同步；演示环境视为同步完成');
 }
 function _chgRuleBackToStep2() {
   try { if (typeof openProjPageDirect === 'function') openProjPageDirect('proj-change'); } catch (e) {}
