@@ -9656,33 +9656,24 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
             <div style="background:var(--white);padding:20px 24px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:16px">
               <div class="form-item" style="margin-bottom:12px"><span class="form-label" style="min-width:120px;text-align:right">原招标文件：</span><span style="font-size:12px">招标文件.pdf</span></div>
               <div class="form-item" style="margin-bottom:12px"><span class="form-label required" style="min-width:120px;text-align:right">变更后招标文件：</span><span class="link" onclick="_chgTenderDocUpload()">上传文件</span><span id="chgTenderDocName" style="font-size:12px;margin-left:10px"></span></div>
-              <div class="form-item" style="margin-bottom:12px;align-items:flex-start"><span class="form-label required" style="min-width:120px;text-align:right;padding-top:6px">变更说明：</span><textarea class="form-input" id="chgDocNote" rows="3" placeholder="说明改动条款、影响范围（如技术要求、投标人资格、合同条款）" style="flex:1;max-width:640px"></textarea></div>
               <div class="form-item" style="margin-bottom:6px"><span class="form-label" style="min-width:120px;text-align:right"></span><label style="font-size:12px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="chgDocNotify" checked> 变更通过后通知已报名投标人，并同步至投标工具</label></div>
               <div style="font-size:12px;color:#d46b08;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;padding:8px 14px">审批通过后，变更后招标文件替换原招标文件，并通知已报名投标人；已下载旧版的投标人以最新版本为准。</div>
             </div>
           </div>
 
-            <!-- 7补.332 评分细则变更 -->
+            <!-- 7补.332 评分细则变更：与「评分细则设置」节点同一入口，进制作工具改 -->
             <div id="chgRulePanel" style="display:none">
               <div class="section-title">变更内容 · 评分细则变更</div>
-              <div style="background:var(--white);padding:20px 24px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:16px">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-                  <span style="font-size:13px;font-weight:600">分值调整</span>
-                  <span id="chgRuleSum" style="font-size:12px;color:var(--text-secondary)"></span>
+              <div style="background:var(--white);padding:16px 18px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:16px">
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                  <button class="btn btn-primary btn-sm" onclick="_chgRuleToolOpen()">进入招标文件制作工具</button>
+                  <span style="font-size:12px;color:var(--text-secondary)">评审办法（各评审步骤分数与权重）在招标文件制作工具中修改，完成后同步至平台。</span>
+                  <span id="chgRuleToolState" style="font-size:12px;margin-left:auto;color:var(--text-secondary)">未同步</span>
                 </div>
-                <table class="data-table" id="chgRuleTable" style="margin-bottom:12px">
-                  <thead><tr><th style="width:50px;text-align:center">序号</th><th>评审项</th><th style="width:170px">评审维度</th><th style="width:110px">原分值</th><th style="width:120px">变更后分值</th><th>调整说明</th></tr></thead>
-                  <tbody>
-                    <tr><td style="text-align:center">1</td><td>技术方案</td><td>技术标</td><td class="chg-rule-old" data-v="40">40</td><td><input class="form-input chg-rule-new" type="number" step="0.5" min="0" value="45" style="width:90px;text-align:right" oninput="_chgRuleCalc()"></td><td><input class="form-input" placeholder="如：提高技术方案权重" value="提高技术方案权重" style="width:100%"></td></tr>
-                    <tr><td style="text-align:center">2</td><td>类似业绩</td><td>技术标</td><td class="chg-rule-old" data-v="10">10</td><td><input class="form-input chg-rule-new" type="number" step="0.5" min="0" value="8" style="width:90px;text-align:right" oninput="_chgRuleCalc()"></td><td><input class="form-input" placeholder="如：下调业绩分值" value="下调业绩分值" style="width:100%"></td></tr>
-                    <tr><td style="text-align:center">3</td><td>投标报价</td><td>商务标</td><td class="chg-rule-old" data-v="30">30</td><td><input class="form-input chg-rule-new" type="number" step="0.5" min="0" value="27" style="width:90px;text-align:right" oninput="_chgRuleCalc()"></td><td><input class="form-input" placeholder="如：配合技术权重提高下调价格分" value="下调价格分" style="width:100%"></td></tr>
-                  </tbody>
-                </table>
-                <div class="form-item" style="margin-bottom:10px;align-items:flex-start"><span class="form-label required" style="min-width:120px;text-align:right;padding-top:6px">变更说明：</span><textarea class="form-input" id="chgRuleNote" rows="3" placeholder="说明调整原因、对已投标人的影响及处理方式" style="flex:1;max-width:640px"></textarea></div>
-                <div class="form-item" style="margin-bottom:4px"><span class="form-label" style="min-width:120px;text-align:right"></span><label style="font-size:12px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="chgRuleNotify" checked> 审批通过后同步至招标文件制作工具与评标系统，并通知已报名投标人</label></div>
-                <div style="margin-top:12px;font-size:12px;color:#d46b08;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;padding:8px 14px">评分细则变更只允许在投标截止前发起；已开标后如需调整，走重新评审/复议，不在本节点处理。</div>
+                <div style="margin-top:12px;font-size:12px;color:#d46b08;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;padding:8px 14px;line-height:1.8">评分细则变更只允许在投标截止前发起；已开标后如需调整，走重新评审/复议，不在本节点处理。同步后以最新版本为准。</div>
               </div>
             </div>
+
           <div style="margin-bottom:12px">
             <div class="warn-box" style="font-size:12px">原物资数据不可修改；如需调整物资清单，请在原立项申请中变更后重新推送。</div>
           </div>
@@ -20463,7 +20454,8 @@ function dsExportBid() {
 /* VERLOG-BEGIN */
 var _VER_LOG = [
   
-              { no: "7补.332", d: "2026-12-14", t: "招标文件变更拆分为「文件变更」与「评分细则变更」", s: "变更申请把原「变更招标文件」拆成两项：文件变更（默认选中）与评分细则变更。文件变更面板：原招标文件、必填的变更后招标文件、变更说明（必填）、变更通过后通知已报名投标人并同步投标工具；提示补充「已下载旧版的投标人以最新版本为准」。评分细则变更面板：分值调整表（评审项/维度/原分值/变更后分值/调整说明，实时显示变更后合计与已调整项数）、变更说明（必填）、审批通过后同步招标文件制作工具与评标系统并通知投标人，并提示只在投标截止前发起。第 3 步按类型展示摘要：文件变更显示变更说明，评分细则变更显示「评分细则调整 N 项，变更后合计 X 分」；校验分别拦截（未上传文件/未填说明/细则未调整/未填细则说明）。变更记录与摘要文案由「变更招标文件」统一改为「文件变更」。" },
+                  { no: "7补.333", d: "2026-12-14", t: "变更内容收敛：文件变更去掉变更说明，评分细则变更改为制作工具入口", s: "一、文件变更的变更内容只保留原招标文件、必填的变更后招标文件、通知投标人勾选与提示，去掉「变更说明」及其必填校验；第 3 步摘要显示变更后的文件名称。二、评分细则变更不再在本页填分值表，改为与「评分细则设置」节点同一入口：「进入招标文件制作工具」按钮（调 ttOpenFromProj，进评标办法设置），旁注说明与同步状态（未同步 / 已同步 时间）；第 3 步要求已同步，否则提示「请先进入招标文件制作工具完成评分细则修改并同步」；摘要显示「评分细则已在招标文件制作工具中修改并同步（时间）」。三、重新打开变更向导时同步状态重置为未同步。" },
+{ no: "7补.332", d: "2026-12-14", t: "招标文件变更拆分为「文件变更」与「评分细则变更」", s: "变更申请把原「变更招标文件」拆成两项：文件变更（默认选中）与评分细则变更。文件变更面板：原招标文件、必填的变更后招标文件、变更说明（必填）、变更通过后通知已报名投标人并同步投标工具；提示补充「已下载旧版的投标人以最新版本为准」。评分细则变更面板：分值调整表（评审项/维度/原分值/变更后分值/调整说明，实时显示变更后合计与已调整项数）、变更说明（必填）、审批通过后同步招标文件制作工具与评标系统并通知投标人，并提示只在投标截止前发起。第 3 步按类型展示摘要：文件变更显示变更说明，评分细则变更显示「评分细则调整 N 项，变更后合计 X 分」；校验分别拦截（未上传文件/未填说明/细则未调整/未填细则说明）。变更记录与摘要文案由「变更招标文件」统一改为「文件变更」。" },
 { no: "7补.331", d: "2026-12-11", t: "修复中标候选人之后 8 个页面显示在时间轴右侧（页面容器层级错误）", s: "原因：中标候选人公示、中标公告、中标通知书、确认成交人/中标人确定、报价、项目归档、招标失败/废标、变更这 8 个页面在 HTML 中位于 #projMain 的闭合标签之外，成了 #appContainer（flex 行）下与左侧「项目进程」并列的兄弟节点，因此内容被排到时间轴右侧、宽度只剩约 894px。修复：页面初始化时把这 8 个节点按原顺序移回 #projMain，随后各页恢复为时间轴右侧整列宽度显示。" },
 { no: "7补.330", d: "2026-12-11", t: "商务标发布新增报价设置：阶梯报价（按数量分段）、费率报价（只比费率）、分项多币种与汇率", s: "一、商务标发布：新增「报价设置」区块——报价形态（金额/费率，费率可选 %/‰）、允许外币（是/否，USD/EUR/HKD 汇率由采购人填写，默认 7.12/7.78/0.91）、阶梯报价（按分项勾选并设置 1–3 段数量区间），保存后写入报价配置。二、投标工具分项报价表：启用了阶梯的分项，单价列改为「按阶梯报价」，弹窗按段填写含税单价、系统按段数量合计出阶梯合计并回填该行，行总价、合计、投标总报价同步；允许外币时分项可选币种，合计下方新增「折算人民币合计」（按采购人汇率折算）；费率报价时单价列改为费率输入、总价列显示「—（按费率评审）」，只比费率不比金额。三、演示数据：FX-01 施工总价默认启用 3 段（1-100 / 101-500 / 501-1000），汇率 USD 7.12。" },
 {
@@ -29291,6 +29283,8 @@ function _showProjPageCore(pageId) {
 
 // ===== 变更向导 =====
 function showChangeWizard() {
+  _chgRuleSyncTime = '';
+  var _rts = document.getElementById('chgRuleToolState'); if (_rts) { _rts.textContent = '未同步'; _rts.style.color = 'var(--text-secondary)'; }
   document.getElementById('changeListView').style.display = 'none';
   document.getElementById('changeWizardView').style.display = '';
   _chgApplyTechTimeLock();
@@ -29637,7 +29631,6 @@ function _chgApplyWinnerPanel() {
   // 7补.190 按变更选项只显示对应面板：变更中标人 / 技术标时间 / 商务标时间 / 变更招标文件（7补.212）
   var opt = _chgOptVal(), panels = { winner: pn, techTime: document.getElementById('chgTechTimePanel'), bizTime: document.getElementById('chgBizTimePanel'),
     docFile: document.getElementById('chgTenderDocPanel'), docRule: document.getElementById('chgRulePanel'), other: document.getElementById('chgTenderDocPanel'), annc: document.getElementById('chgAnncPanel') };
-  if (opt === 'docRule' && typeof _chgRuleCalc === 'function') _chgRuleCalc();
   var cur = panels[opt] || null;
   if (opt === 'techTime' || opt === 'bizTime') _chgFillOld(opt);
   if (opt === 'annc') _chgAnncInit();   // 7补.218
@@ -29651,25 +29644,24 @@ function _chgApplyWinnerPanel() {
   document.querySelectorAll('.chg-winner-who').forEach(function (e) { e.textContent = mat ? '成交人' : '中标人'; });
 }
 
-// 7补.332 评分细则变更：分值合计校验
-function _chgRuleCalc() {
-  var sum = 0, changed = 0;
-  document.querySelectorAll('#chgRuleTable tbody tr').forEach(function (tr) {
-    var o = tr.querySelector('.chg-rule-old'), n = tr.querySelector('.chg-rule-new');
-    var ov = parseFloat(o ? (o.getAttribute('data-v') || '0') : '0');
-    var nv = parseFloat(n ? n.value : '0');
-    if (isNaN(nv)) nv = 0;
-    sum += nv;
-    if (Math.abs(nv - ov) > 1e-9) changed++;
-  });
-  var el = document.getElementById('chgRuleSum');
-  if (el) el.textContent = '变更后合计 ' + sum.toFixed(1) + ' 分 · 已调整 ' + changed + ' 项';
-  return { sum: sum, changed: changed };
+// 7补.332 / 7补.333 评分细则变更：与「评分细则设置」同一入口，进制作工具修改后同步
+var _chgRuleSyncTime = '';
+function _chgRuleToolOpen() {
+  try {
+    if (typeof ttOpenFromProj === 'function') ttOpenFromProj();
+  } catch (e) {}
+  _chgRuleSyncTime = _chgNow();
+  var el = document.getElementById('chgRuleToolState');
+  if (el) { el.textContent = '已同步 ' + _chgRuleSyncTime; el.style.color = 'var(--success)'; }
+  _toast('已打开招标文件制作工具，请在「评标办法设置」中修改并同步；演示环境视为同步完成');
+}
+function _chgNow() {
+  var d = new Date();
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 function _chgRuleValid() {
-  var r = _chgRuleCalc();
-  if (!r.changed) { _toast('评分细则未做任何调整'); return false; }
-  if (!document.getElementById('chgRuleNote').value.trim()) { _toast('请填写评分细则变更说明'); return false; }
+  if (!_chgRuleSyncTime) { _toast('请先进入招标文件制作工具完成评分细则修改并同步'); return false; }
   return true;
 }
 function switchChangeStep(step) {
@@ -29682,8 +29674,7 @@ function switchChangeStep(step) {
     var _ov = _chgOptVal();
     if ((_ov === 'techTime' || _ov === 'bizTime') && !_chgCheckTime(_ov)) return;   // 7补.190 时间变更内容校验
     if ((_ov === 'docFile' || _ov === 'other') && !document.getElementById('chgTenderDocName').textContent) { _toast('请上传变更后的招标文件'); return; }   // 7补.212 / 7补.332
-    if ((_ov === 'docFile' || _ov === 'other') && !document.getElementById('chgDocNote').value.trim()) { _toast('请填写文件变更说明'); return; }
-    if (_ov === 'docRule' && !_chgRuleValid()) return;   // 7补.332
+    if (_ov === 'docRule' && !_chgRuleValid()) return;   // 7补.332 / 7补.333 须先在制作工具中改完并同步
     if (_ov === 'annc' && !_chgAnncCheck()) return;   // 7补.218
     var _s3 = document.getElementById('chgS3Type'); if (_s3) _s3.textContent = _chgOptText() || '文件变更';
     var _sd = document.getElementById('chgS3Desc');
@@ -29692,10 +29683,9 @@ function switchChangeStep(step) {
       if (_ov === 'annc') {
         _sd.textContent = document.getElementById('chgAnncTitle').value.trim();
       } else if (_ov === 'docFile' || _ov === 'other') {
-        _sd.textContent = document.getElementById('chgDocNote').value.trim();
-      } else if (_ov === 'docRule') {   // 7补.332 评分细则变更摘要
-        var _rr = _chgRuleCalc();
-        _sd.textContent = '评分细则调整 ' + _rr.changed + ' 项，变更后合计 ' + _rr.sum.toFixed(1) + ' 分';
+        _sd.textContent = '变更后招标文件：' + (document.getElementById('chgTenderDocName').textContent || '—');
+      } else if (_ov === 'docRule') {   // 7补.333 评分细则变更：摘要在制作工具中完成并同步
+        _sd.textContent = '评分细则已在招标文件制作工具中修改并同步' + (_chgRuleSyncTime ? '（' + _chgRuleSyncTime + '）' : '');
       } else {
         _sd.textContent = _sd.getAttribute('data-def');
       }
