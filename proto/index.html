@@ -20454,7 +20454,8 @@ function dsExportBid() {
 /* VERLOG-BEGIN */
 var _VER_LOG = [
   
-                                  { no: "7补.337", d: "2026-12-14", t: "变更评分细则进入工具：导入文件步骤直接显示已上传内容", s: "从变更评分细则进入招标文件制作工具时，导入文件步骤不再提示「尚未上传」，直接列出招标文件.pdf（上传时间取节点记录），来源标注「招标文件/附件/澄清答疑/踏勘」节点（已上传，变更沿用），并在表下提示「变更评分细则沿用招标文件节点已上传的招标文件，无需重新导入；如需替换文件，请走文件变更」。" },
+                                      { no: "7补.338", d: "2026-12-14", t: "导入文件取值优先级：变更招标文件 > 招标文件节点 > 无技术标取公告", s: "新增统一解析 _ttSourceFile(mode,pid)：变更记录里已上传的变更后招标文件优先（来源标「变更招标文件（变更记录）」），其次取「招标文件/附件/澄清答疑/踏勘」节点上传文件，无技术标项目（物资/议价）取招标公告转成的 PDF；导入文件步骤只展示生效的那一份并给出对应说明。文件变更提交时写入 _chgDocFile 登记。商务标发布→开标项设置→进入招标文件制作工具走同一套解析。" },
+{ no: "7补.337", d: "2026-12-14", t: "变更评分细则进入工具：导入文件步骤直接显示已上传内容", s: "从变更评分细则进入招标文件制作工具时，导入文件步骤不再提示「尚未上传」，直接列出招标文件.pdf（上传时间取节点记录），来源标注「招标文件/附件/澄清答疑/踏勘」节点（已上传，变更沿用），并在表下提示「变更评分细则沿用招标文件节点已上传的招标文件，无需重新导入；如需替换文件，请走文件变更」。" },
 { no: "7补.336", d: "2026-12-14", t: "评分细则变更：文件上传后自动回到变更内容；面板去掉变更后招标文件", s: "一、从变更评分细则点「进入招标文件制作工具」时标记来源；在制作工具「上传至平台」确认上传成功后，自动返回变更向导第 2 步（变更内容 · 评分细则变更），同步状态置为「已同步 时间」，并提示「文件已上传至平台，已返回变更内容」。二、评分细则变更面板移除「变更后招标文件」只读行及其说明，只保留制作工具入口、同步状态与发起时点提示。" },
 { no: "7补.335", d: "2026-12-14", t: "招标文件制作工具「上传至平台 · 文件上传」去掉招标文件节点上传校验", s: "原 ttUpload 会先校验「招标文件/附件/澄清答疑/踏勘」节点是否已上传招标文件，未上传则拦截；从变更评分细则进入制作工具时该节点常无上传记录，导致无法上传。现移除该校验，文件上传只保留「至少一个开标项」「评审办法至少一个步骤」两项校验，确认后写入上传时间。" },
 { no: "7补.334", d: "2026-12-14", t: "评分细则变更沿用已上传招标文件，不再校验上传", s: "评分细则变更面板新增只读「变更后招标文件」：默认取招标文件节点已上传的文件，标注「沿用招标文件节点已上传文件，无需重新上传」，并说明本类变更不涉及招标文件本体、投标人无需重新下载；该类型不校验 chgTenderDocName、不触发上传，第 3 步只校验是否已在制作工具完成并同步。提交记录摘要改为「评分细则变更：已在招标文件制作工具中修改并同步（时间）」，提交通知改为评分细则口径。" },
@@ -29611,6 +29612,7 @@ function _chgTenderDocSubmit() {
   var rj = document.querySelectorAll('input[name="changeApprove"]')[1], ok = !(rj && rj.checked);
   var nm = document.getElementById('chgTenderDocName'), file = nm.textContent;
   var _opt = _chgOptVal();
+  if (_opt === 'docFile' && file && file !== '未上传') { _chgDocFile[_lastProjId] = { n: file, t: '2026-10-25 12:13' }; }
   var _desc = _opt === 'docRule'
     ? '评分细则变更：已在招标文件制作工具中修改并同步' + (_chgRuleSyncTime ? '（' + _chgRuleSyncTime + '）' : '')
     : '变更后招标文件：' + file;
@@ -33082,18 +33084,38 @@ function _ttOnShow(page) {
 // ---- 导入文件 ----
 function _ttNow() { var d = new Date(); function z(n) { return (n < 10 ? '0' : '') + n; } return '2026-10-27 ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
 function ttGoNodeUpload() { if (typeof openProjPageDirect === 'function') openProjPageDirect('proj-tender-file'); }
+// 7补.338 导入文件取值优先级：变更招标文件 > 招标文件节点上传 > 无技术标取公告转 PDF（与商务标发布→开标项设置→进入制作工具同一套逻辑）
+var _chgDocFile = {};
+function _ttSourceFile(mode, pid) {
+  var p = pid || _tt.pid;
+  var m = mode || _tt.mode;
+  var cf = _chgDocFile[p];
+  if (cf && cf.n) return { n: cf.n, t: cf.t, src: '变更招标文件（变更记录）' };
+  var nf = _tfNodeDoc[p];
+  if (nf && nf.n) return { n: nf.n, t: nf.t, src: '「招标文件/附件/澄清答疑/踏勘」节点' };
+  if (!hasTechBid(m)) {
+    return { n: _tt.name + (_isMatLike(m) ? '招标公告（寻源公告）.pdf' : '招标公告.pdf'), t: '2026-10-12 09:00', src: '招标公告（系统自动转换为 PDF）' };
+  }
+  return null;
+}
 function _ttRenderFiles() {
-  // 7补.157 二次修正：只有无技术标项目（物资类，商务标流程）自动带入招标公告转成的 PDF；有技术标项目（工程 / 服务类）只带入节点上传的招标文件
-  var f = _tfNodeDoc[_tt.pid], tech = hasTechBid(_tt.mode), rows = [];
-  // 7补.337 从变更评分细则进入：沿用已上传招标文件，导入文件步骤直接显示已上传内容
+  // 7补.338 优先级：变更招标文件 → 招标文件节点 → 无技术标取公告；只显示生效的那一份
+  var tech = hasTechBid(_tt.mode);
   var _changed = (typeof _chgFromRuleTool !== 'undefined' && _chgFromRuleTool);
-  if (!f && tech && _changed) f = { n: '招标文件.pdf', t: '2026-10-14 15:38', changed: true };
-  if (!tech) rows.push([_tt.name + (_isMatLike(_tt.mode) ? '招标公告（寻源公告）.pdf' : '招标公告.pdf'), '2026-10-12 09:00', '招标公告（系统自动转换为 PDF）']);
-  if (f) rows.push([f.n, f.t, f.changed ? '「招标文件/附件/澄清答疑/踏勘」节点（已上传，变更沿用）' : '「招标文件/附件/澄清答疑/踏勘」节点']);
+  var f = _ttSourceFile(_tt.mode, _tt.pid);
+  var rows = [];
+  if (f) rows.push([f.n, f.t, f.src]);
   var h = rows.map(function (r, i) { return '<tr><td style="text-align:center">' + (i + 1) + '</td><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('');
-  if (!f && tech) h += '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:16px">该项目尚未在「招标文件/附件/澄清答疑/踏勘」节点上传招标文件' + (_tt.fromProj ? '，<span class="link" onclick="ttGoNodeUpload()">前往上传</span>' : '') + '</td></tr>';
-  if (_changed && rows.length) {
-    h += '<tr><td colspan="4" style="text-align:left;color:var(--text-secondary);padding:10px 16px;font-size:12px">变更评分细则沿用招标文件节点已上传的招标文件，无需重新导入；如需替换文件，请走「文件变更」。</td></tr>';
+  if (!f) {
+    h += '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:16px">该项目尚未在「招标文件/附件/澄清答疑/踏勘」节点上传招标文件' + (_tt.fromProj ? '，<span class="link" onclick="ttGoNodeUpload()">前往上传</span>' : '') + '</td></tr>';
+  }
+  if (f) {
+    var _tip = f.src.indexOf('变更招标文件') === 0
+      ? '本次变更已上传变更后招标文件，导入文件以该版本为准；未变更的部分沿用原招标文件。'
+      : (f.src.indexOf('招标公告') === 0
+        ? '该项目无技术标，导入文件自动取招标公告转成的 PDF。'
+        : (_changed ? '变更评分细则沿用招标文件节点已上传的招标文件，无需重新导入；如需替换文件，请走「文件变更」。' : ''));
+    if (_tip) h += '<tr><td colspan="4" style="text-align:left;color:var(--text-secondary);padding:10px 16px;font-size:12px">' + _tip + '</td></tr>';
   }
   document.getElementById('ttDocBody').innerHTML = h;
 }
