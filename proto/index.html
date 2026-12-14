@@ -9670,8 +9670,6 @@ body { font-family: 'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
                   <span style="font-size:12px;color:var(--text-secondary)">评审办法（各评审步骤分数与权重）在招标文件制作工具中修改，完成后同步至平台。</span>
                   <span id="chgRuleToolState" style="font-size:12px;margin-left:auto;color:var(--text-secondary)">未同步</span>
                 </div>
-                <div class="form-item" style="margin-top:14px;margin-bottom:10px"><span class="form-label" style="min-width:130px;text-align:right">变更后招标文件：</span><span style="font-size:13px" id="chgRuleDocName">招标文件.pdf（沿用招标文件节点已上传文件，无需重新上传）</span></div>
-                <div style="font-size:12px;color:var(--text-secondary);margin:0 0 6px 154px;line-height:1.8">变更评分细则不涉及招标文件本体，审批通过后按现有招标文件继续，投标人无需重新下载。</div>
                 <div style="margin-top:12px;font-size:12px;color:#d46b08;background:#fff7e6;border:1px solid #ffd591;border-radius:4px;padding:8px 14px;line-height:1.8">评分细则变更只允许在投标截止前发起；已开标后如需调整，走重新评审/复议，不在本节点处理。同步后以最新版本为准。</div>
               </div>
             </div>
@@ -20456,7 +20454,8 @@ function dsExportBid() {
 /* VERLOG-BEGIN */
 var _VER_LOG = [
   
-                          { no: "7补.335", d: "2026-12-14", t: "招标文件制作工具「上传至平台 · 文件上传」去掉招标文件节点上传校验", s: "原 ttUpload 会先校验「招标文件/附件/澄清答疑/踏勘」节点是否已上传招标文件，未上传则拦截；从变更评分细则进入制作工具时该节点常无上传记录，导致无法上传。现移除该校验，文件上传只保留「至少一个开标项」「评审办法至少一个步骤」两项校验，确认后写入上传时间。" },
+                              { no: "7补.336", d: "2026-12-14", t: "评分细则变更：文件上传后自动回到变更内容；面板去掉变更后招标文件", s: "一、从变更评分细则点「进入招标文件制作工具」时标记来源；在制作工具「上传至平台」确认上传成功后，自动返回变更向导第 2 步（变更内容 · 评分细则变更），同步状态置为「已同步 时间」，并提示「文件已上传至平台，已返回变更内容」。二、评分细则变更面板移除「变更后招标文件」只读行及其说明，只保留制作工具入口、同步状态与发起时点提示。" },
+{ no: "7补.335", d: "2026-12-14", t: "招标文件制作工具「上传至平台 · 文件上传」去掉招标文件节点上传校验", s: "原 ttUpload 会先校验「招标文件/附件/澄清答疑/踏勘」节点是否已上传招标文件，未上传则拦截；从变更评分细则进入制作工具时该节点常无上传记录，导致无法上传。现移除该校验，文件上传只保留「至少一个开标项」「评审办法至少一个步骤」两项校验，确认后写入上传时间。" },
 { no: "7补.334", d: "2026-12-14", t: "评分细则变更沿用已上传招标文件，不再校验上传", s: "评分细则变更面板新增只读「变更后招标文件」：默认取招标文件节点已上传的文件，标注「沿用招标文件节点已上传文件，无需重新上传」，并说明本类变更不涉及招标文件本体、投标人无需重新下载；该类型不校验 chgTenderDocName、不触发上传，第 3 步只校验是否已在制作工具完成并同步。提交记录摘要改为「评分细则变更：已在招标文件制作工具中修改并同步（时间）」，提交通知改为评分细则口径。" },
 { no: "7补.333", d: "2026-12-14", t: "变更内容收敛：文件变更去掉变更说明，评分细则变更改为制作工具入口", s: "一、文件变更的变更内容只保留原招标文件、必填的变更后招标文件、通知投标人勾选与提示，去掉「变更说明」及其必填校验；第 3 步摘要显示变更后的文件名称。二、评分细则变更不再在本页填分值表，改为与「评分细则设置」节点同一入口：「进入招标文件制作工具」按钮（调 ttOpenFromProj，进评标办法设置），旁注说明与同步状态（未同步 / 已同步 时间）；第 3 步要求已同步，否则提示「请先进入招标文件制作工具完成评分细则修改并同步」；摘要显示「评分细则已在招标文件制作工具中修改并同步（时间）」。三、重新打开变更向导时同步状态重置为未同步。" },
 { no: "7补.332", d: "2026-12-14", t: "招标文件变更拆分为「文件变更」与「评分细则变更」", s: "变更申请把原「变更招标文件」拆成两项：文件变更（默认选中）与评分细则变更。文件变更面板：原招标文件、必填的变更后招标文件、变更说明（必填）、变更通过后通知已报名投标人并同步投标工具；提示补充「已下载旧版的投标人以最新版本为准」。评分细则变更面板：分值调整表（评审项/维度/原分值/变更后分值/调整说明，实时显示变更后合计与已调整项数）、变更说明（必填）、审批通过后同步招标文件制作工具与评标系统并通知投标人，并提示只在投标截止前发起。第 3 步按类型展示摘要：文件变更显示变更说明，评分细则变更显示「评分细则调整 N 项，变更后合计 X 分」；校验分别拦截（未上传文件/未填说明/细则未调整/未填细则说明）。变更记录与摘要文案由「变更招标文件」统一改为「文件变更」。" },
@@ -29657,8 +29656,9 @@ function _chgApplyWinnerPanel() {
 }
 
 // 7补.332 / 7补.333 评分细则变更：与「评分细则设置」同一入口，进制作工具修改后同步
-var _chgRuleSyncTime = '';
+var _chgRuleSyncTime = '', _chgFromRuleTool = false;
 function _chgRuleToolOpen() {
+  _chgFromRuleTool = true;
   try {
     if (typeof ttOpenFromProj === 'function') ttOpenFromProj();
   } catch (e) {}
@@ -29666,6 +29666,13 @@ function _chgRuleToolOpen() {
   var el = document.getElementById('chgRuleToolState');
   if (el) { el.textContent = '已同步 ' + _chgRuleSyncTime; el.style.color = 'var(--success)'; }
   _toast('已打开招标文件制作工具，请在「评标办法设置」中修改并同步；演示环境视为同步完成');
+}
+function _chgRuleBackToStep2() {
+  try { if (typeof openProjPageDirect === 'function') openProjPageDirect('proj-change'); } catch (e) {}
+  var w = document.getElementById('changeWizardView'), l = document.getElementById('changeListView');
+  if (w) w.style.display = '';
+  if (l) l.style.display = 'none';
+  try { if (typeof switchChangeStep === 'function') switchChangeStep(2); } catch (e) {}
 }
 function _chgNow() {
   var d = new Date();
@@ -33418,7 +33425,16 @@ function ttUpload() {
   _pageConfirm(biz ? '确认将商务标开标项设置、评审办法上传至平台？' : '确认将开标项设置、评审办法上传至平台？', function () {
     d.up = _ttNow();
     _ttRenderUpload();
-    _toast('招标文件已上传至平台');
+    if (_chgFromRuleTool) {   // 7补.336 变更评分细则：上传完成返回变更内容
+      _chgFromRuleTool = false;
+      _chgRuleSyncTime = _ttNow();
+      var st = document.getElementById('chgRuleToolState');
+      if (st) { st.textContent = '已同步 ' + _chgRuleSyncTime; st.style.color = 'var(--success)'; }
+      _chgRuleBackToStep2();
+      _toast('文件已上传至平台，已返回变更内容');
+    } else {
+      _toast('招标文件已上传至平台');
+    }
   });
 }
 // ---- 评分细则设置 ----
